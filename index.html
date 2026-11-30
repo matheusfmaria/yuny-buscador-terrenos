@@ -941,6 +941,7 @@ body.modo-captura .map-wrap{flex:1;min-height:100vh}
     <div id="pipeline-conteudo"></div>
     <div class="dash-footer" style="gap:8px">
       <button onclick="exportarChecagemPipeline()" style="background:#fff;color:#1a2e1a;border:1px solid #1a2e1a">⬇ Exportar lista (.csv)</button>
+      <button onclick="restaurarLotesProspeccoesDoHistorico()" style="background:#fff;color:#1a2e1a;border:1px solid #1a2e1a" title="Recupera lotes que o reparo automático antigo havia retirado de prospecções já enviadas">♻ Restaurar lotes pelo histórico</button>
       <button onclick="fecharChecagemPipeline()">Fechar</button>
     </div>
   </div>
@@ -4439,7 +4440,13 @@ function subAtualDaProspeccao(st){
   const q = (st.bairro && QUADRAS.find(x => x.id === st.qid && x.bairro === st.bairro))
          || QUADRAS.find(x => x.id === st.qid);
   if (!q) return null;
-  const subs = getSubGroups(q);
+  // 1) subId exato (inclusive composição virtual do Econômico) — a chave gravada vale enquanto existir
+  const subsExp = getSubGroups(q);
+  const exato = subsExp.find(s => s.subId === st.subId) || _resolverSubAlternativa(q, st.subId);
+  if (exato) return exato;
+  // 2) subId mudou (reagrupamento): acha por sobreposição de lotes, mas SÓ entre as composições base —
+  // as divisões "possíveis" do Econômico dependem dos filtros e não podem servir de destino de reparo
+  const subs = _subsBaseDaQuadra(q);
   if (st.lotes && st.lotes.length) {
     const lotesOriginais = new Set(st.lotes);
     let melhor = null, melhorSobreposicao = 0;
@@ -4449,8 +4456,14 @@ function subAtualDaProspeccao(st){
     });
     if (melhor) return melhor;
   }
-  // Sem lotes gravados (prospecções antigas): cai no subId exato, se ainda existir
   return subs.find(s => s.subId === st.subId) || null;
+}
+// Composições base da quadra (sem as divisões "possíveis" do perfil Econômico, que mudam com os filtros)
+function _subsBaseDaQuadra(q){
+  const k = q.bairro+'::'+q.id;
+  let b = _subGroupsCache.get(k);
+  if (!b) { b = _calcularSubGroups(q); _subGroupsCache.set(k, b); }
+  return b;
 }
 function subAtualDoMembroVinculo(membro){
   const qMembro = QUADRAS.find(x => x.id === membro.subId.split('~')[0] && x.bairro === membro.bairro);
@@ -4492,9 +4505,14 @@ function subAtualDoMembroVinculo(membro){
 async function repararProspeccoesAposUnificacao(){
   const entradas = Object.entries(PROSPECCAO_STATUS_CACHE);
   for (const [chaveAntiga, dados] of entradas) {
+    if (chaveAntiga.includes('~c')) continue; // composição virtual do Econômico: a chave é estável, nada a reparar
     const subAtual = subAtualDaProspeccao(dados);
     if (!subAtual || subAtual.subId === chaveAntiga) continue; // já está certo, ou não achou onde encaixar
-    const dadosCorrigidos = {...dados, subId: subAtual.subId, lotes: subAtual.lotes, area: subAtual.area};
+    // Só a CHAVE é corrigida: os lotes e a área que foram enviados ficam como estão (antes eles eram
+    // sobrescritos pela composição "atual", encolhendo a prospecção e deixando lotes dela em verde)
+    const dadosCorrigidos = {...dados, subId: subAtual.subId,
+      lotes: (dados.lotes && dados.lotes.length) ? dados.lotes : subAtual.lotes,
+      area: dados.area != null ? dados.area : subAtual.area};
     delete PROSPECCAO_STATUS_CACHE[chaveAntiga];
     PROSPECCAO_STATUS_CACHE[subAtual.subId] = dadosCorrigidos;
     if (_fbAtivo) {
@@ -4882,6 +4900,37 @@ async function confirmarChecagemPipeline(subId){
   if (selectedQid) selectQuadra(selectedQid, selectedSubId, true);
   atualizarChecagemPipelineSeAberta();
   mostrarToast(`Checagem registrada — a próxima fica pra daqui a ${DIAS_CHECAGEM_PIPELINE} dias.`);
+}
+// Restaura lotes de prospecções que foram encolhidas pelo reparo automático antigo, comparando com o
+// que foi realmente enviado (log permanente prospeccoes_enviadas): mesmo corretor e envio no mesmo minuto.
+async function restaurarLotesProspeccoesDoHistorico(){
+  if (!_fbAtivo) { mostrarToast('Sem conexão com o banco — não dá pra consultar o histórico.'); return; }
+  let snap;
+  try { snap = await _fbDb.ref('prospeccoes_enviadas').once('value'); }
+  catch(e) { mostrarToast('Não consegui ler o histórico de prospecções.'); return; }
+  const hist = Object.values(snap.val() || {}).filter(h => h && h.lotes && h.lotes.length && h.data);
+  const propostas = [];
+  Object.entries(PROSPECCAO_STATUS_CACHE).forEach(([subId, st]) => {
+    if (!st || !st.lotes || !st.lotes.length || !st.dataEnvio) return;
+    const t0 = Date.parse(st.dataEnvio); if (isNaN(t0)) return;
+    let melhor = null, dMelhor = Infinity;
+    hist.forEach(h => {
+      if (h.quadra !== st.qid || (h.corretor||'') !== (st.corretor||'')) return;
+      const d = Math.abs(Date.parse(h.data) - t0); if (isNaN(d) || d > 120000) return;
+      if (h.lotes.length <= st.lotes.length || !st.lotes.every(l => h.lotes.includes(l))) return;
+      // se algum lote a devolver foi excluído/restringido de propósito depois (descarte, obras…), não restaura
+      const qb = st.qid.split('-')[0];
+      if (h.lotes.some(l => !st.lotes.includes(l) && statusRestricaoDoLote(`${qb}.${l}`))) return;
+      if (d < dMelhor) { dMelhor = d; melhor = h; }
+    });
+    if (melhor) propostas.push({subId, st, h: melhor});
+  });
+  if (!propostas.length) { mostrarToast('Nenhuma prospecção com lotes a restaurar.'); return; }
+  const resumo = propostas.slice(0,12).map(p => `• ${formatarQidExibicao(p.st.qid)}: ${p.st.lotes.length} → ${p.h.lotes.length} lotes`).join('\n');
+  if (!confirm(`${propostas.length} prospecção(ões) estão com menos lotes do que foi enviado:\n\n${resumo}${propostas.length>12?'\n…':''}\n\nRestaurar os lotes originais?`)) return;
+  for (const p of propostas) await marcarProspeccaoAtiva(p.subId, {...p.st, lotes: p.h.lotes, area: p.h.area != null ? p.h.area : p.st.area}, true);
+  renderQuadraMarkers(); renderQuadraList();
+  mostrarToast(`${propostas.length} prospecção(ões) restaurada(s).`);
 }
 function construirChecagemPipeline(){
   const linhas = listaChecagemPipeline();
