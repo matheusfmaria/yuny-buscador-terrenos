@@ -941,8 +941,21 @@ body.modo-captura .map-wrap{flex:1;min-height:100vh}
     <div id="pipeline-conteudo"></div>
     <div class="dash-footer" style="gap:8px">
       <button onclick="exportarChecagemPipeline()" style="background:#fff;color:#1a2e1a;border:1px solid #1a2e1a">⬇ Exportar lista (.csv)</button>
+      <button onclick="abrirEnviosPerdidos()" style="background:#fff;color:#1a2e1a;border:1px solid #1a2e1a" title="Lista envios ao pipeline que não têm mais prospecção ativa">🔎 Envios sem prospecção ativa</button>
       <button onclick="restaurarLotesProspeccoesDoHistorico()" style="background:#fff;color:#1a2e1a;border:1px solid #1a2e1a" title="Recupera lotes que o reparo automático antigo havia retirado de prospecções já enviadas">♻ Restaurar lotes pelo histórico</button>
       <button onclick="fecharChecagemPipeline()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="dash-overlay" id="perdidas-overlay">
+  <div class="dash-modal">
+    <h3>🔎 Envios sem prospecção ativa</h3>
+    <div class="sub">Composições que foram enviadas ao pipeline (log permanente de envios) mas hoje não têm nenhuma prospecção ativa na quadra — por exemplo, registros que o reparo automático antigo sobrescreveu. Marque as que devem voltar ao pipeline.</div>
+    <div id="perdidas-conteudo"></div>
+    <div class="dash-footer" style="gap:8px">
+      <button onclick="reativarEnviosSelecionados()" style="background:#1565c0;color:#fff;border:1px solid #1565c0">↩ Reativar selecionadas</button>
+      <button onclick="document.getElementById('perdidas-overlay').classList.remove('on')">Fechar</button>
     </div>
   </div>
 </div>
@@ -4350,6 +4363,26 @@ function _statusPorSobreposicaoDeLotes(cache, qidBase, lotesAtuais){
   }
   return null;
 }
+// Prospecções (no pipeline) que DIVIDEM lote(s) com uma composição, mesmo sem cobri-la inteira.
+// Ex.: a área foi enviada no Alto padrão com os lotes A+B+C e o Econômico propõe B+D — B já está
+// no pipeline, então a composição não pode aparecer como disponível (verde).
+let _idxProsp = null;
+function _prospPorQuadraIdx(){
+  if (_idxProsp) return _idxProsp;
+  _idxProsp = new Map();
+  Object.entries(PROSPECCAO_STATUS_CACHE).forEach(([k, st]) => {
+    if (!st || !st.lotes || !st.lotes.length) return;
+    const qb = _qidBaseDeSubId(k); let arr = _idxProsp.get(qb); if (!arr) _idxProsp.set(qb, arr = []);
+    arr.push({subId: k, st, set: new Set(st.lotes)});
+  });
+  return _idxProsp;
+}
+function prospeccoesQueDividemLotes(qidBase, lotes){
+  const arr = _prospPorQuadraIdx().get(qidBase); if (!arr) return [];
+  const out = [];
+  arr.forEach(e => { const comuns = lotes.filter(l => e.set.has(l)); if (comuns.length) out.push({subId: e.subId, st: e.st, comuns, cobreTudo: comuns.length === lotes.length}); });
+  return out;
+}
 function corComposicao(key, corBase, lotesAtuais){
   const qidBase = _qidBaseDeSubId(key);
   const herdado = _statusHerdadoViaVinculoPreCalc.get(key);
@@ -4932,6 +4965,56 @@ async function restaurarLotesProspeccoesDoHistorico(){
   renderQuadraMarkers(); renderQuadraList();
   mostrarToast(`${propostas.length} prospecção(ões) restaurada(s).`);
 }
+// ── Envios ao pipeline que perderam a prospecção ativa ─────────────────
+let _enviosPerdidos = [];
+async function abrirEnviosPerdidos(){
+  if (!_fbAtivo) { mostrarToast('Sem conexão com o banco — não dá pra consultar o log de envios.'); return; }
+  let snap;
+  try { snap = await _fbDb.ref('prospeccoes_enviadas').once('value'); }
+  catch(e) { mostrarToast('Não consegui ler o log de envios.'); return; }
+  const todos = Object.values(snap.val() || {}).filter(h => h && h.quadra && h.lotes && h.lotes.length && h.data);
+  // só o envio mais recente de cada quadra+conjunto de lotes
+  const porChave = new Map();
+  todos.forEach(h => { const k = h.quadra+'|'+[...h.lotes].sort().join(','); const a = porChave.get(k); if (!a || Date.parse(h.data) > Date.parse(a.data)) porChave.set(k, h); });
+  const ativas = Object.entries(PROSPECCAO_STATUS_CACHE).map(([k,st]) => ({qb: _qidBaseDeSubId(k), set: new Set((st && st.lotes) || [])}));
+  _enviosPerdidos = [];
+  porChave.forEach(h => {
+    const qb = h.quadra.split('-')[0];
+    if (ativas.some(a => a.qb === qb && h.lotes.some(l => a.set.has(l)))) return; // algum lote já está numa prospecção ativa
+    // houve "retirada do status de prospecção" depois do envio, na mesma quadra? (retirada de propósito)
+    let retirada = false;
+    Object.entries(PROSPECCAO_HISTORICO_CACHE).forEach(([k, arr]) => {
+      if (_qidBaseDeSubId(k) !== qb) return;
+      (arr||[]).forEach(e => { if (/^Retirado do status de prospecção/.test(e.texto||'') && Date.parse(e.data) >= Date.parse(h.data)) retirada = true; });
+    });
+    _enviosPerdidos.push({h, retirada});
+  });
+  _enviosPerdidos.sort((a,b) => Date.parse(b.h.data) - Date.parse(a.h.data));
+  const el = document.getElementById('perdidas-conteudo');
+  el.innerHTML = _enviosPerdidos.length ? `<table class="dash-table"><thead><tr><th></th><th>Quadra</th><th>Bairro</th><th>Lotes</th><th>Corretor</th><th>Enviado</th></tr></thead><tbody>` +
+    _enviosPerdidos.map((e,i) => `<tr><td><input type="checkbox" id="perd-${i}" ${e.retirada?'':'checked'}></td><td>${formatarQidExibicao(e.h.quadra)}</td><td>${escapeHtmlHistorico(e.h.bairro||'')}</td><td>${e.h.lotes.join(', ')}${e.retirada?'<br><span style="color:#8a6d1a;font-size:10px">houve retirada posterior na quadra</span>':''}</td><td>${escapeHtmlHistorico(e.h.corretor||'')}</td><td>${dataCurtaBR(e.h.data)}</td></tr>`).join('') + '</tbody></table>'
+    : '<div style="font-size:12px;color:#888;padding:10px 0">Nenhum envio sem prospecção ativa. Tudo que foi enviado continua no pipeline.</div>';
+  document.getElementById('perdidas-overlay').classList.add('on');
+}
+async function reativarEnviosSelecionados(){
+  const sel = _enviosPerdidos.filter((e,i) => document.getElementById('perd-'+i)?.checked);
+  if (!sel.length) { mostrarToast('Nenhuma composição marcada.'); return; }
+  if (!confirm(`Reativar ${sel.length} composição(ões) no pipeline?`)) return;
+  for (const {h} of sel) {
+    const q = QUADRAS.find(x => x.id === h.quadra && x.bairro === h.bairro) || QUADRAS.find(x => x.id === h.quadra);
+    const lotes = [...h.lotes];
+    let subId = null;
+    if (q) { const igual = getSubGroups(q).find(s => s.lotes.length === lotes.length && lotes.every(l => s.lotes.includes(l))); if (igual) subId = igual.subId; }
+    if (!subId) subId = `${h.quadra}~c${[...lotes].sort().join('+')}`;
+    await marcarProspeccaoAtiva(subId, {subId, qid: h.quadra, bairro: h.bairro || (q && q.bairro) || '', lotes, area: h.area != null ? h.area : null,
+      corretor: h.corretor || '', email: h.email || '', dataEnvio: h.data}, true);
+    await adicionarHistoricoComposicao(subId, 'Prospecção reativada a partir do log de envios (registro havia se perdido)', null);
+  }
+  document.getElementById('perdidas-overlay').classList.remove('on');
+  renderQuadraMarkers(); renderQuadraList();
+  atualizarChecagemPipelineSeAberta();
+  mostrarToast(`${sel.length} composição(ões) reativada(s).`);
+}
 function construirChecagemPipeline(){
   const linhas = listaChecagemPipeline();
   const pendentes = linhas.filter(l => l.chk.vencida).length;
@@ -5499,6 +5582,14 @@ function htmlSecaoHistorico(subId, lotes, qidBase, qidReal, bairro){
   const chk = status ? statusChecagemPipeline(status) : null;
   const descarteGrupo = DESCARTE_STATUS_CACHE[qidReal]; // só existe se for escopo 'composicao'; usa o id completo (com sufixo), não a quadra fiscal base
 
+  const divide = status ? [] : prospeccoesQueDividemLotes(qidBase, lotes);
+  const avisoDivide = divide.length ? `
+    <div class="hist-box" style="border-color:#1565c0;background:#eef4fc">
+      <span class="badge-prospeccao">📧 No pipeline (parcial)</span>
+      ${divide.map(d => `<div style="font-size:11px;color:#555;margin-top:6px;line-height:1.6">
+        ${d.cobreTudo?'Todos os lotes desta composição':`Lote${d.comuns.length===1?'':'s'} <strong>${d.comuns.join(', ')}</strong>`} já ${d.cobreTudo?'estão':'está'} no pipeline, na composição de ${d.st.lotes.length} lote${d.st.lotes.length===1?'':'s'} (${d.st.lotes.join(', ')})${d.st.corretor?` com <strong>${escapeHtmlHistorico(d.st.corretor)}</strong>`:''}${d.st.dataEnvio?` · enviada em <strong>${dataCurtaBR(d.st.dataEnvio)}</strong>`:''}.
+      </div>`).join('')}
+    </div>` : '';
   const statusHtml = status ? `
     <div class="hist-box" style="border-color:#1565c0;background:#eef4fc">
       <span class="badge-prospeccao">📧 No pipeline${statusCobreTudo?'':' (parcial)'}</span>
@@ -5561,7 +5652,7 @@ function htmlSecaoHistorico(subId, lotes, qidBase, qidReal, bairro){
     <div class="dp-sec">
       <div class="dp-st">Histórico da composição</div>
       <button class="dash-row-btn" style="width:100%;margin-bottom:8px;text-align:left" onclick="abrirPaginaRestricoes('${qidReal}','${subId}')">📋 Ver restrições e observações por lote (${lotes.length}) →</button>
-      ${statusHtml}
+      ${statusHtml}${avisoDivide}
       ${descarteHtml}
       ${restricaoComposicaoHtml}
       <div class="hist-box">${listaHtml}</div>
@@ -8365,12 +8456,14 @@ function _renderUmaQuadra(q){
       // motivo, a composição não tiver entrada em GEOM_MAP (não deveria
       // acontecer, mas mantém o fallback por segurança).
       const corBase = temEmpreendimentoSobreposto(q.id.split('-')[0], subs[0].lotes) ? COR_EMPREENDIMENTO_SOBREPOSTO : corDisponivelPorCA(subs[0].zona || q.zona, q.ou, q.id.split('-')[0], subs[0].lotes);
-      const c=corComposicao(q.id, corBase, subs[0].lotes);
+      let c=corComposicao(q.id, corBase, subs[0].lotes);
       const sel=estaSelecionadoOuVinculado(q.id, q.bairro);
+      const parcialProsp = c !== COR_PROSPECCAO && prospeccoesQueDividemLotes(q.id.split('-')[0], subs[0].lotes).length > 0;
+      if (parcialProsp) c = COR_PROSPECCAO;
       let layer;
       if(geom){
         const latlngs=geomToLatLngs(geom);
-        const style={ color:c, weight:sel?2.5:1.5, fillColor:c, fillOpacity:sel?0.55:0.3, dashArray:sel?null:'3,2' };
+        const style={ color:c, weight:sel?2.5:1.5, fillColor:c, fillOpacity:parcialProsp?(sel?0.4:0.16):(sel?0.55:0.3), dashArray:parcialProsp?'2,4':(sel?null:'3,2') };
         layer = L.polygon(latlngs, style);
       } else {
         const unioned = unionLotesPolygonCached(q.id.split('-')[0], subs[0].lotes);
@@ -8413,8 +8506,8 @@ function _renderUmaQuadra(q){
       const latlngs = geoJSONToLatLngs(unioned);
       if (!latlngs.length) return;
       const style={ color:c, weight:sel?2.5:1.5, fillColor:c, fillOpacity: restrito?(sel?0.45:0.25):(sel?0.55:0.3), dashArray: restrito?'4,2':(sel?null:'3,2') };
-      // modo "todas": composição que divide lote com outra já em prospecção (sem estar inteira dentro dela) fica esmaecida
-      if (qfilters.todasComp && c !== COR_PROSPECCAO && !restrito && sub.lotes.some(l => prospeccoesComLote(qidBase, l).length)) { style.fillOpacity = 0.1; style.dashArray = '1,4'; }
+      // divide lote(s) com uma prospecção sem estar inteira dentro dela: azul claro e pontilhado ("no pipeline, parcial")
+      if (c !== COR_PROSPECCAO && !restrito && prospeccoesQueDividemLotes(qidBase, sub.lotes).length) { style.color = COR_PROSPECCAO; style.fillColor = COR_PROSPECCAO; style.fillOpacity = sel?0.4:0.16; style.dashArray = '2,4'; }
       const layer = L.polygon(latlngs, style);
       layer._yunyTipo = 'poligono';
       layer._yunySubId = sub.subId;
@@ -8424,6 +8517,7 @@ function _renderUmaQuadra(q){
     });
 }
 function renderQuadraMarkers() {
+  _idxProsp = null;
   _recalcularCachesVinculo();
   layers.quadras.clearLayers(); quadraPolygons={};
   visibleQuadras.forEach(q => _renderUmaQuadra(q));
@@ -8436,6 +8530,7 @@ function renderQuadraMarkers() {
 // pré-calculada (GEOM_MAP) — sem Turf.js envolvido, é só o volume de
 // objetos/DOM do Leaflet mesmo.
 async function renderQuadraMarkersEmLotes(tamanhoLote=800, rotuloProgresso){
+  _idxProsp = null;
   _recalcularCachesVinculo();
   layers.quadras.clearLayers(); quadraPolygons={};
   for (let i=0; i<visibleQuadras.length; i+=tamanhoLote) {
