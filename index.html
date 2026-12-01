@@ -7484,7 +7484,12 @@ async function carregarDistritosMcmvPendentes(){
   _carregandoMcmvExtra = true;
   try { await carregarTodosOsBairros(pend); } finally { _carregandoMcmvExtra = false; }
 }
-let _mcmvCamaxAlto = null, _mcmvAreaAlto = null, _mcmvHideOuAlto = null;
+let _mcmvCamaxAlto = null, _mcmvAreaAlto = null, _mcmvHideOuAlto = null, _mcmvCatsAlto = null;
+const _CATS_MCMV_EXTRA = ['descarte','futuro','dificil','obras'];
+function _recalcCategoriasVisiveis(){
+  _idxProsp = null;
+  CATEGORIAS_VISIVEIS = new Set(['disponivel','prospeccao','baixa_prioridade','validar_ale','sobreposta','descarte','futuro','dificil','obras','naoedificavel','tombado'].filter(cat => document.getElementById('q-show-'+cat)?.checked));
+}
 // Liga/desliga os padrões exclusivos do perfil MCMV (e restaura os do Alto padrão)
 function aplicarPadroesMcmv(ligar){
   const bloco = document.getElementById('bloco-mcmv-filtros');
@@ -7497,8 +7502,9 @@ function aplicarPadroesMcmv(ligar){
     if (ou) { if (_mcmvHideOuAlto === null) _mcmvHideOuAlto = ou.checked; ou.checked = false; } // Econômico: não oculta Operação Urbana
     if (_mcmvAreaAlto === null) _mcmvAreaAlto = {min: document.getElementById('qf-area-min')?.value ?? '', max: document.getElementById('qf-area-max')?.value ?? ''};
     set('qf-camax-min','4'); set('qf-nlotes-max','2'); set('qf-est-raio','700');
-    set('qf-area-min','1200'); set('qf-area-max','2000'); set('qf-frente-min','20'); set('qf-reg-min',''); set('qf-enc-min',''); { const tc=document.getElementById('qf-todas-comp'); if(tc) tc.checked=false; }
+    set('qf-area-min','1200'); set('qf-area-max','2000'); set('qf-frente-min','30'); set('qf-reg-min',''); set('qf-enc-min',''); { const tc=document.getElementById('qf-todas-comp'); if(tc) tc.checked=false; }
     const esq=document.getElementById('qf-esquina'); if(esq) esq.checked=false;
+    if (_mcmvCatsAlto === null) { _mcmvCatsAlto = {}; _CATS_MCMV_EXTRA.forEach(c=>{ const el=document.getElementById('q-show-'+c); if(el){ _mcmvCatsAlto[c]=el.checked; el.checked=true; } }); _recalcCategoriasVisiveis(); }
     ['comercial','misto','residencial','vago'].forEach(c=>{ const el=document.getElementById('qf-uso-'+c); if(el) el.checked=true; });
     ['LANCAR','MONITORAR','IGNORAR','SEM_DADO'].forEach(c=>{ const el=document.getElementById('qf-estudo-'+c); if(el) el.checked = (c==='LANCAR'); });
     const r=document.querySelector('input[name="qf-est-modo"][value="todos"]'); if(r) r.checked=true;
@@ -7508,6 +7514,7 @@ function aplicarPadroesMcmv(ligar){
       caMin.value = _mcmvCamaxAlto; _mcmvCamaxAlto = null;
       qfilters.caMaxZonaMin = parseFloat(caMin.value)||0;
     }
+    if (_mcmvCatsAlto !== null) { _CATS_MCMV_EXTRA.forEach(c=>{ const el=document.getElementById('q-show-'+c); if(el && c in _mcmvCatsAlto) el.checked=_mcmvCatsAlto[c]; }); _mcmvCatsAlto = null; _recalcCategoriasVisiveis(); }
     if (_mcmvHideOuAlto !== null) { const ou = document.getElementById('q-hide-ou'); if (ou) ou.checked = _mcmvHideOuAlto; _mcmvHideOuAlto = null; }
     if (_mcmvAreaAlto !== null) {
       set('qf-area-min', _mcmvAreaAlto.min); set('qf-area-max', _mcmvAreaAlto.max); _mcmvAreaAlto = null;
