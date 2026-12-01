@@ -4419,7 +4419,7 @@ function iniciarSincronizacaoProspeccao(){
       const dados = snapshot.val() || {};
       const novo = {};
       Object.values(dados).forEach(v => { if (v && v.subId) novo[v.subId] = v; });
-      PROSPECCAO_STATUS_CACHE = novo;
+      PROSPECCAO_STATUS_CACHE = novo; _idxProsp = null;
       if (primeiraStatus) { primeiraStatus = false; talvezResolve(); }
       else {
         renderQuadraMarkers(); renderQuadraList();
@@ -4720,6 +4720,7 @@ async function toggleBaixaPrioridadeUI(qidBase, subId, bairro, lotes, area){
 
 async function marcarProspeccaoAtiva(subId, dados, _pulandoPropagacao){
   PROSPECCAO_STATUS_CACHE[subId] = dados; // otimista
+  _idxProsp = null;
   if (_fbAtivo) {
     try { await _fbDb.ref('prospeccao_status/'+sqlToFbKey(subId)).set(dados); }
     catch(e) { console.warn('Não foi possível salvar o status de prospecção:', e); }
@@ -4743,6 +4744,7 @@ async function marcarProspeccaoAtiva(subId, dados, _pulandoPropagacao){
 
 async function removerProspeccaoAtiva(subId, _pulandoPropagacao){
   delete PROSPECCAO_STATUS_CACHE[subId]; // otimista
+  _idxProsp = null;
   if (_fbAtivo) {
     try { await _fbDb.ref('prospeccao_status/'+sqlToFbKey(subId)).remove(); }
     catch(e) { console.warn('Não foi possível remover o status de prospecção:', e); }
@@ -7215,6 +7217,7 @@ function renderLoteList() {
 // edificável). Padrão: os 5 "ativos" visíveis, os 5 "restritos" ocultos.
 let CATEGORIAS_VISIVEIS = new Set(['disponivel','prospeccao','baixa_prioridade','validar_ale','sobreposta']);
 function atualizarFiltroCategorias(){
+  _idxProsp = null;
   CATEGORIAS_VISIVEIS = new Set(
     ['disponivel','prospeccao','baixa_prioridade','validar_ale','sobreposta','descarte','futuro','dificil','obras','naoedificavel','tombado']
       .filter(cat => document.getElementById('q-show-'+cat)?.checked)
@@ -7237,6 +7240,7 @@ function categoriaDoSub(q, sub){
   }
   const status = PROSPECCAO_STATUS_CACHE[sub.subId];
   if (status && sub.lotes.every(l => status.lotes.includes(l))) return 'prospeccao';
+  if (prospeccoesQueDividemLotes(q.id.split('-')[0], sub.lotes).length) return 'prospeccao'; // divide lote com composição no pipeline
   const validacao = VALIDACAO_ALE_CACHE[sub.subId];
   if (validacao && sub.lotes.every(l => validacao.lotes.includes(l))) return 'validar_ale';
   const baixaPrioridade = BAIXA_PRIORIDADE_CACHE[sub.subId];
@@ -8463,7 +8467,7 @@ function _renderUmaQuadra(q){
       let layer;
       if(geom){
         const latlngs=geomToLatLngs(geom);
-        const style={ color:c, weight:sel?2.5:1.5, fillColor:c, fillOpacity:parcialProsp?(sel?0.4:0.16):(sel?0.55:0.3), dashArray:parcialProsp?'2,4':(sel?null:'3,2') };
+        const style={ color:c, weight:sel?2.5:1.5, fillColor:c, fillOpacity:sel?0.55:0.3, dashArray:sel?null:'3,2' };
         layer = L.polygon(latlngs, style);
       } else {
         const unioned = unionLotesPolygonCached(q.id.split('-')[0], subs[0].lotes);
@@ -8500,14 +8504,14 @@ function _renderUmaQuadra(q){
       if (!subPassaFiltrosNumericos(q, sub)) return;
       const restrito = sub.tipo==='restrito' && sub.statusRestricao!=='retirado_prospeccao';
       const corBaseAtivo = temEmpreendimentoSobreposto(qidBase, sub.lotes) ? COR_EMPREENDIMENTO_SOBREPOSTO : corDisponivelPorCA(sub.zona || q.zona, q.ou, qidBase, sub.lotes);
-      const c = corComposicao(sub.subId, restrito ? corComposicaoRestrita(qidBase, sub.lotes) : corBaseAtivo, sub.lotes);
+      let c = corComposicao(sub.subId, restrito ? corComposicaoRestrita(qidBase, sub.lotes) : corBaseAtivo, sub.lotes);
+      // lote(s) já numa composição em prospecção (mesmo sem cobrir a composição inteira): aparece como "no pipeline"
+      if (c !== COR_PROSPECCAO && !restrito && prospeccoesQueDividemLotes(qidBase, sub.lotes).length) c = COR_PROSPECCAO;
       const sel=estaSelecionadoOuVinculado(sub.subId, q.bairro);
       const unioned = unionLotesPolygonCached(qidBase, sub.lotes);
       const latlngs = geoJSONToLatLngs(unioned);
       if (!latlngs.length) return;
       const style={ color:c, weight:sel?2.5:1.5, fillColor:c, fillOpacity: restrito?(sel?0.45:0.25):(sel?0.55:0.3), dashArray: restrito?'4,2':(sel?null:'3,2') };
-      // divide lote(s) com uma prospecção sem estar inteira dentro dela: azul claro e pontilhado ("no pipeline, parcial")
-      if (c !== COR_PROSPECCAO && !restrito && prospeccoesQueDividemLotes(qidBase, sub.lotes).length) { style.color = COR_PROSPECCAO; style.fillColor = COR_PROSPECCAO; style.fillOpacity = sel?0.4:0.16; style.dashArray = '2,4'; }
       const layer = L.polygon(latlngs, style);
       layer._yunyTipo = 'poligono';
       layer._yunySubId = sub.subId;
