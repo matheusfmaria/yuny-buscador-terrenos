@@ -3736,12 +3736,14 @@ function _montarSubAtivo(q, qidBase, lotes, zona){
 // STATUS_LOTE_CACHE muda — nunca fica desatualizado.
 let _subGroupsCache = new Map();
 let _subExpCache = new Map(); // perfil Econômico: composições "possíveis" dentro de grupos contíguos maiores (depende dos filtros)
-function limparCacheGetSubGroups(){ _subGroupsCache.clear(); _subExpCache.clear(); _corpSubsCache.clear(); }
+let _altoPipeCache = new Map(); // Alto Padrão: grupos já separados em 'lotes do pipeline' × 'resto'
+function limparCacheGetSubGroups(){ _subGroupsCache.clear(); _subExpCache.clear(); _corpSubsCache.clear(); _altoPipeCache.clear(); }
 function getSubGroups(q) {
   if (currentProfile === 'corp') return _subsCorp(q); // composições pré-calculadas da tese (não usa a subdivisão dinâmica)
   const _chaveCache = q.bairro+'::'+q.id;
   let _base = _subGroupsCache.get(_chaveCache);
   if (!_base) { _base = _calcularSubGroups(q); _subGroupsCache.set(_chaveCache, _base); }
+  if (currentProfile === 'alto') return _subsAltoComPipeline(q, _base, _chaveCache);
   if (currentProfile === 'compacto' && HIS_COMP && TRANSPORTE) return _expandirSubsCompacto(q, _base, _chaveCache);
   return _base;
 }
@@ -3844,6 +3846,50 @@ function _enumerarCandidatasCompacto(q, comp, nMax, aMin, aMax){
     nivel = null; lotes.forEach(l => { if (A[l] <= aMax) poe([l], A[l]); });
   }
   return todos;
+}
+
+// ── ALTO PADRÃO × PIPELINE ─────────────────────────────────────────────
+// Uma área enviada ao pipeline por outra aba (ex.: composição 0013+0137 do Econômico) cobre só PARTE do
+// grupo contíguo que o Alto Padrão usa. Antes, o grupo inteiro ficava azul ("quase o quarteirão todo").
+// Agora o grupo é separado: os lotes que estão no pipeline viram sua própria parte (azul) e o resto
+// continua como composição própria, recalculando a adjacência/zona de cada pedaço.
+function _subsAltoComPipeline(q, base, chave){
+  const qidBase = q.id.split('-')[0];
+  if (!_prospPorQuadraIdx().has(qidBase)) return base;
+  const c0 = _altoPipeCache.get(chave); if (c0) return c0;
+  let mudou = false;
+  const edges = GRUPOS_EDGES[q.bairro+'::'+q.id] || [];
+  const saida = [];
+  base.forEach(sub => {
+    if (sub.tipo !== 'ativo') { saida.push(sub); return; }
+    const parciais = prospeccoesQueDividemLotes(qidBase, sub.lotes).filter(e => !e.cobreTudo);
+    const cobertoPorUma = prospeccoesQueDividemLotes(qidBase, sub.lotes).some(e => e.cobreTudo);
+    if (!parciais.length || cobertoPorUma) { saida.push(sub); return; }
+    mudou = true;
+    const usados = new Set(); const pecas = [];
+    parciais.forEach(e => { const ls = e.comuns.filter(l => !usados.has(l)); if (ls.length) { ls.forEach(l => usados.add(l)); pecas.push({ls, pipe:true}); } });
+    const resto = sub.lotes.filter(l => !usados.has(l));
+    if (resto.length) pecas.push({ls: resto, pipe:false});
+    pecas.forEach(pc => {
+      _agruparPorAdjacenciaEZona(pc.ls, edges, qidBase, q).forEach(c => {
+        const novo = _montarSubAtivo(q, qidBase, c.lotes, c.zona);
+        if (pc.pipe) novo.pipe = true;
+        saida.push(novo);
+      });
+    });
+  });
+  if (!mudou) { _altoPipeCache.set(chave, base); return base; }
+  const ativos = saida.filter(x => x.tipo === 'ativo').sort((a,b) => b.area - a.area);
+  const restritos = saida.filter(x => x.tipo !== 'ativo');
+  const todos = ativos.concat(restritos);
+  const dividido = todos.length > 1;
+  const res = todos.map((x, idx) => {
+    const o = Object.defineProperties({}, Object.getOwnPropertyDescriptors(x));
+    o.subId = dividido ? `${q.id}~${idx+1}` : q.id; o.dividido = dividido;
+    return o;
+  });
+  _altoPipeCache.set(chave, res);
+  return res;
 }
 function _candidatasCompacto(q, comp, nMax, aMin, aMax){
   const todos = _enumerarCandidatasCompacto(q, comp, nMax, aMin, aMax);
@@ -4461,7 +4507,7 @@ function _statusPorSobreposicaoDeLotes(cache, qidBase, lotesAtuais){
 let _idxProsp = null;
 function _prospPorQuadraIdx(){
   if (_idxProsp) return _idxProsp;
-  _idxProsp = new Map();
+  _idxProsp = new Map(); _altoPipeCache.clear();
   Object.entries(PROSPECCAO_STATUS_CACHE).forEach(([k, st]) => {
     if (!st || !st.lotes || !st.lotes.length) return;
     const qb = _qidBaseDeSubId(k); let arr = _idxProsp.get(qb); if (!arr) _idxProsp.set(qb, arr = []);
@@ -7348,6 +7394,7 @@ function subPassaFiltrosNumericos(q, sub) {
   // específica quando a composição foi separada por zoneamento misto.
   const zonaSub = sub.zona || q.zona;
   if (qfilters.zona!=='Todos' && zonaSub!==qfilters.zona) return false;
+  if (sub.pipe) return true; // parte que já está no pipeline: sempre visível (é onde a gente já está atuando)
   if (sub.tipo === 'restrito') {
     // Um pedaço restrito com lotes de status misturados (ex: um em Obras,
     // outro Difícil) aparece se PELO MENOS UM dos status presentes
@@ -9411,8 +9458,13 @@ function _subsCorp(q){
   let subs = [];
   if (cs) {
     const tem = new Set(q.lotes);
+    // Status por lote (Em obras, Difícil, Futuro, Descarte…) vale em TODAS as abas: lote restrito sai das
+    // composições da tese e passa a aparecer como parte restrita, igual ao Alto Padrão.
+    const stLote = {}; const restritos = [];
+    q.lotes.forEach(l => { const st = statusRestricaoDoLote(`${qb}.${l}`); if (st && st !== 'retirado_prospeccao') { stLote[l] = st; restritos.push(l); } });
     cs.forEach(c => {
       if (!c.l.every(l => tem.has(l))) return;   // a mesma SSS.QQQ pode existir em outro bairro
+      if (c.l.some(l => stLote[l])) return;      // composição com lote restrito não é mais opção
       const lotes = c.l.slice().sort();
       subs.push({
         parentId: q.id, lotes, area: c.a, n: lotes.length, zona: q.zona, tipo: 'ativo',
@@ -9421,6 +9473,21 @@ function _subsCorp(q){
       });
     });
     subs.sort((a,b) => b.score - a.score);
+    if (restritos.length) {
+      const edges = GRUPOS_EDGES[q.bairro+'::'+q.id] || [];
+      const rset = new Set(restritos), adj = {}; restritos.forEach(l => adj[l] = new Set());
+      edges.forEach(([a,b]) => { if (rset.has(a) && rset.has(b) && stLote[a] === stLote[b]) { adj[a].add(b); adj[b].add(a); } });
+      const vis = new Set();
+      restritos.forEach(st0 => {
+        if (vis.has(st0)) return;
+        const comp = [], fila = [st0]; vis.add(st0);
+        while (fila.length) { const cur = fila.pop(); comp.push(cur); adj[cur].forEach(v => { if (!vis.has(v)) { vis.add(v); fila.push(v); } }); }
+        comp.sort();
+        let area = 0; comp.forEach(l => { area += LOTES_AREA[`${qb}.${l}`] || 0; });
+        subs.push({ parentId: q.id, lotes: comp, area: Math.round(area), n: comp.length, zona: q.zona, tipo: 'restrito',
+          statusRestricao: stLote[st0], score: null, vgv: null, subId: `${q.id}~r${comp.join('+')}`, dividido: true, virtual: true });
+      });
+    }
   }
   _corpSubsCache.set(chave, subs);
   return subs;
@@ -9474,6 +9541,7 @@ function montarBlocoCorp(){
 }
 // Padrões da aba (e restauração dos do Alto padrão ao sair dela)
 let _corpAlto = null;
+let _corpCatsAlto = null; // categorias de restrição (obras/difícil/futuro/descarte) marcadas no Alto, guardadas ao entrar no Corporativo
 function aplicarPadroesCorp(ligar){
   const bloco = document.getElementById('bloco-corp-filtros');
   if (bloco) bloco.style.display = ligar ? 'block' : 'none';
@@ -9488,6 +9556,8 @@ function aplicarPadroesCorp(ligar){
     ['qf-score-min','qf-score-max','qf-vgv-min','qf-vgv-max','qf-preco-min','qf-preco-max'].forEach(i => set(i,''));
     const ou = document.getElementById('q-hide-ou'); if (ou) ou.checked = false; // a própria Operação Urbana é o alvo
     CORP_FL.subsOrdem.forEach(s => { const el = document.getElementById('qf-corp-sub-'+s); if (el) el.checked = CORP_FL.foco.includes(s); });
+    // lotes marcados como Em obras / Difícil / Futuro / Descarte aparecem na aba (como no Econômico)
+    if (_corpCatsAlto === null) { _corpCatsAlto = {}; _CATS_MCMV_EXTRA.forEach(c=>{ const el=document.getElementById('q-show-'+c); if(el){ _corpCatsAlto[c]=el.checked; el.checked=true; } }); _recalcCategoriasVisiveis(); }
     set('qf-corp-nmin','1'); set('qf-corp-nmax','6');
     ['qf-corp-esq','qf-corp-art','qf-corp-dest','qf-corp-cepac'].forEach(i => set(i,''));
     ['qf-corp-infl','qf-corp-zon','qf-corp-todas'].forEach(i => { const el = document.getElementById(i); if (el) el.checked = false; });
@@ -9496,6 +9566,7 @@ function aplicarPadroesCorp(ligar){
     const ou = document.getElementById('q-hide-ou'); if (ou) ou.checked = _corpAlto.ou;
     _corpAlto = null;
   }
+  if (!ligar && _corpCatsAlto !== null) { _CATS_MCMV_EXTRA.forEach(c=>{ const el=document.getElementById('q-show-'+c); if(el && c in _corpCatsAlto) el.checked=_corpCatsAlto[c]; }); _corpCatsAlto = null; _recalcCategoriasVisiveis(); }
   const num = (id,d)=>{ const v = parseFloat(document.getElementById(id)?.value); return isNaN(v) ? d : v; };
   qfilters.areaMin = num('qf-area-min',0); qfilters.areaMax = num('qf-area-max',Infinity);
   qfilters.scoreMin = num('qf-score-min',0); qfilters.scoreMax = num('qf-score-max',Infinity);
