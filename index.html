@@ -9190,9 +9190,10 @@ function mostrarToast(msg, ms){
 }
 // GeoSampa (portal novo, agora em geosampa.prefeitura.sp.gov.br — o antigo novogeosampa.* deixou de abrir o mapa).
 // Abre nas coordenadas da composição usando a camada e o basemap padrão que o próprio portal grava na URL
-// (layers=103, basemap=5); a camada 352 e o basemap 4 do link antigo davam tela vazia ("No content yet").
+// (layers=103, basemap=5), com lat/lon em 5 casas decimais.
 function abrirGeosampa(lat, lon){
-  window.open(`https://geosampa.prefeitura.sp.gov.br/#map=18.98/${lat}/${lon}/0&layers=103/100/100/&basemap=5/100/100`, '_blank');
+  // o portal só abre se lat/lon tiverem poucas casas decimais (como ele mesmo grava); com 15 casas fica em branco
+  window.open(`https://geosampa.prefeitura.sp.gov.br/#map=18.98/${Number(lat).toFixed(5)}/${Number(lon).toFixed(5)}/0&layers=103/100/100/&basemap=5/100/100`, '_blank');
 }
 
 // ── Régua de medição (distância/área), igual ao Google Earth ─────────
