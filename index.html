@@ -9189,11 +9189,11 @@ function mostrarToast(msg, ms){
   setTimeout(()=>el.remove(), ms||3500);
 }
 // GeoSampa (portal novo, agora em geosampa.prefeitura.sp.gov.br — o antigo novogeosampa.* deixou de abrir o mapa).
-// Abre nas coordenadas da composição usando a camada e o basemap padrão que o próprio portal grava na URL
-// (layers=103, basemap=5), com lat/lon em 5 casas decimais.
+// Abre nas coordenadas da composição com o mapa base Político-administrativo (basemap=4, não a ortofoto = 5)
+// e a camada Lote ligada (352; a 103 é a camada padrão do portal), com lat/lon em 5 casas decimais.
 function abrirGeosampa(lat, lon){
   // o portal só abre se lat/lon tiverem poucas casas decimais (como ele mesmo grava); com 15 casas fica em branco
-  window.open(`https://geosampa.prefeitura.sp.gov.br/#map=18.98/${Number(lat).toFixed(5)}/${Number(lon).toFixed(5)}/0&layers=103/100/100/&basemap=5/100/100`, '_blank');
+  window.open(`https://geosampa.prefeitura.sp.gov.br/#map=18.98/${Number(lat).toFixed(5)}/${Number(lon).toFixed(5)}/0&layers=103/100/100/,352/100/100/&basemap=4/100/100`, '_blank');
 }
 
 // ── Régua de medição (distância/área), igual ao Google Earth ─────────
