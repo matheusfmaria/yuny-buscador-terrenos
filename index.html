@@ -9188,11 +9188,11 @@ function mostrarToast(msg, ms){
   document.body.appendChild(el);
   setTimeout(()=>el.remove(), ms||3500);
 }
-// Novo portal do GeoSampa (2026) — abre direto nas coordenadas da
-// composição, com as camadas de quadra fiscal + zoneamento e o basemap
-// já configurados (mesmos parâmetros de sempre, só troca lat/lon/zoom).
+// GeoSampa (portal novo, agora em geosampa.prefeitura.sp.gov.br — o antigo novogeosampa.* deixou de abrir o mapa).
+// Abre nas coordenadas da composição usando a camada e o basemap padrão que o próprio portal grava na URL
+// (layers=103, basemap=5); a camada 352 e o basemap 4 do link antigo davam tela vazia ("No content yet").
 function abrirGeosampa(lat, lon){
-  window.open(`https://novogeosampa.prefeitura.sp.gov.br/#map=18.98/${lat}/${lon}/0&layers=103/100/100/,352/100/100/&basemap=4/100/100`, '_blank');
+  window.open(`https://geosampa.prefeitura.sp.gov.br/#map=18.98/${lat}/${lon}/0&layers=103/100/100/&basemap=5/100/100`, '_blank');
 }
 
 // ── Régua de medição (distância/área), igual ao Google Earth ─────────
@@ -9814,7 +9814,7 @@ function selectLote(sql){
       <div style="font-size:10px;color:#aaa;margin-top:3px">CA LPUOS + 20% cota solidariedade · FipeZap 2025 · Não substitui estudo de viabilidade.</div>
     </div>
     <div class="actions">
-      <button class="act-btn prim" onclick="window.open('https://geosampa.prefeitura.sp.gov.br/PaginasPublicas/_SBC.aspx','_blank')">🗺 Abrir no Geosampa</button>
+      <button class="act-btn prim" onclick="window.open('https://geosampa.prefeitura.sp.gov.br/','_blank')">🗺 Abrir no Geosampa</button>
       <button class="act-btn" onclick="navigator.clipboard.writeText('${l.sql}').catch(()=>{});alert('SQL copiado!')">📋 Copiar SQL</button>
     </div>`;
   renderLoteList();
@@ -10780,7 +10780,7 @@ function buildAddressPanel(lat,lon,rua,bairro){
     </div>`:''}
 
     <div class="actions">
-      <button class="act-btn" onclick="window.open('https://geosampa.prefeitura.sp.gov.br/PaginasPublicas/_SBC.aspx','_blank')">🗺 Abrir no Geosampa</button>
+      <button class="act-btn" onclick="window.open('https://geosampa.prefeitura.sp.gov.br/','_blank')">🗺 Abrir no Geosampa</button>
       <button class="act-btn" onclick="clearSearch();closeDetail()">✕ Fechar busca</button>
     </div>
   `;
