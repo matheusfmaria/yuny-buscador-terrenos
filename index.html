@@ -551,8 +551,8 @@ body.modo-captura .map-wrap{flex:1;min-height:100vh}
       <div class="tb-sub">São Paulo · Lei 18.177/24 · Geosampa</div>
     </div>
     <div class="profile-toggle">
-      <button class="profile-btn on" id="profile-alto" onclick="setProfile('alto')">Alto padrão</button>
-      <button class="profile-btn" id="profile-compacto" onclick="setProfile('compacto')" title="HIS compacto (estudo por estações de dez/2026): classe da estação de referência (A–D), esquina, frente larga e poucos lotes">Econômico · MCMV</button>
+      <button class="profile-btn on" id="profile-compacto" onclick="setProfile('compacto')" title="HIS compacto (estudo por estações de dez/2026): classe da estação de referência (A–D), esquina, frente larga e poucos lotes">Econômico · MCMV</button>
+      <button class="profile-btn" id="profile-alto" onclick="setProfile('alto')">Alto padrão</button>
       <button class="profile-btn" id="profile-corp" onclick="setProfile('corp')" title="Tese OUC Faria Lima (dez/2026): terrenos e composições ≥ 2.000 m² perto do metrô, com frente arterial, esquina e área de influência">Corporativo Faria Lima</button>
     </div>
   </div>
@@ -2942,8 +2942,9 @@ async function fetchComCache(url, timeoutMs=60000, tetoLeituraCacheMs=null){
   }
 }
 
-async function carregarDistritosIniciais(callbackFracao){
-  const alvos = DISTRITOS_DISPONIVEIS.filter(d => DISTRITOS_INICIAIS.includes(d.distrito));
+async function carregarDistritosIniciais(callbackFracao, nomes){
+  const lista = nomes || DISTRITOS_INICIAIS;
+  const alvos = DISTRITOS_DISPONIVEIS.filter(d => lista.includes(d.distrito));
   const totalMB = alvos.reduce((s,d)=>s+Math.max(d.tamanhoMB,0.05), 0);
   let mbFeitos = 0;
   let maiorEspera = {ms:0, nome:''}, somaMerge = 0, maiorMerge = {ms:0, nome:''};
@@ -3452,9 +3453,7 @@ let qfilters={
 // Lê os 10 campos de min/máx de uma vez e reaplica os filtros — com um
 // pequeno atraso pra não redesenhar o mapa a cada tecla digitada
 let _debounceFiltroNumerico = null;
-function atualizarFiltroNumerico(){
-  clearTimeout(_debounceFiltroNumerico);
-  _debounceFiltroNumerico = setTimeout(() => {
+function _lerFiltrosNumericosAgora(semCarga){
     const num = (id, padrao) => {
       const v = parseFloat(document.getElementById(id).value);
       return isNaN(v) ? padrao : v;
@@ -3471,13 +3470,15 @@ function atualizarFiltroNumerico(){
     qfilters.caMax    = num('qf-ca-max', Infinity);
     qfilters.caMaxZonaMin = num('qf-camax-min', 0);
     qfilters.caMaxZonaMax = num('qf-camax-max', Infinity);
-    _lerFiltrosMcmv();
+    _lerFiltrosMcmv(semCarga);
     _lerFiltrosCorp();
     if (currentProfile === 'compacto') _subExpCache.clear(); // as composições possíveis dependem dos filtros
-    applyQFilters();
-  }, 350);
 }
-function _lerFiltrosMcmv(){
+function atualizarFiltroNumerico(){
+  clearTimeout(_debounceFiltroNumerico);
+  _debounceFiltroNumerico = setTimeout(() => { _lerFiltrosNumericosAgora(false); applyQFilters(); }, 350);
+}
+function _lerFiltrosMcmv(semCarga){
   const num = (id, padrao) => { const v = parseFloat(document.getElementById(id)?.value); return isNaN(v) ? padrao : v; };
   qfilters.nLotesMax = num('qf-nlotes-max', Infinity);
   qfilters.estRaio = num('qf-est-raio', Infinity);
@@ -3492,7 +3493,7 @@ function _lerFiltrosMcmv(){
   qfilters.usoClasses = usos.length && usos.length < 4 ? new Set(usos) : null;
   const ests = ESTUDO_CLASSES_ORDEM.filter(c => document.getElementById('qf-estudo-'+c)?.checked);
   qfilters.estudoClasses = ests.length && ests.length < ESTUDO_CLASSES_ORDEM.length ? new Set(ests) : null;
-  if (typeof currentProfile!=='undefined' && currentProfile==='compacto') carregarDistritosMcmvPendentes();
+  if (!semCarga && typeof currentProfile!=='undefined' && currentProfile==='compacto') carregarDistritosMcmvPendentes();
 }
 let selectedSql=null, selectedQid=null, selectedSubId=null, selectedBairro=null, visibleLotes=[], visibleQuadras=[];
 
@@ -7709,18 +7710,23 @@ function subPassaFiltrosMcmv(q, sub, geoJaTestado){
 // Distritos habilitados por padrão no perfil MCMV (lista do Matheus, 17/11/2026)
 const MCMV_DISTRITOS_NOMES = ['Vila Leopoldina','Lapa','Pirituba','Jaraguá','Barra Funda','Freguesia do Ó','Santa Cecília','República','Bom Retiro','Santana','Tucuruvi','Jabaquara','Campo Grande','Vila Andrade','Jardim São Luís','Campo Limpo','Capão Redondo','Cidade Dutra','Grajaú','Parelheiros','Ipiranga','Cursino','Vila Prudente','São Lucas','Água Rasa','Sapopemba','São Mateus','Butantã','Morumbi','Vila Sônia','Jaguaré','Perus','Liberdade','Sé','Brás','Cambuci','Mooca','Belém','Tatuapé','Carrão','Penha','Vila Matilde','Artur Alvim','Itaquera','José Bonifácio','Guaianases','Lajeado','Cangaíba','Ermelino Matarazzo','São Miguel','Jardim Helena','Vila Curuçá','Itaim Paulista','Jardim Ângela','Iguatemi','Vila Formosa','Brasilândia','São Rafael'];
 function _semAcento(s){ return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[_-]/g,' ').trim(); }
-// Com poucas classes marcadas (ex.: só A e B), distritos longe de qualquer estação dessas classes nem precisam
-// ser carregados: usa o centro do distrito + folga de 7 km (o maior distrito testado ficou a 4,6 km do polígono
-// mais próximo) + raio da área da estação (0,7 km). Com "Fora do raio" ou "Projetada" marcados, carrega tudo.
+// Econômico abre só com os distritos necessários para ver as classes marcadas (padrão: A e B).
+// ESTUDO_EST.distritos = km² em que o perímetro de cada distrito se sobrepõe às áreas das estações de cada classe
+// (gerado por adicionar_distritos_ao_estudo.py). Carrega o distrito se a soma das classes marcadas for >= 0,1 km²
+// (cerca de 1 a 2 quarteirões). Com "Fora do raio" ou "Projetada" marcados (ou sem restrição), usa a lista ampla de MCMV_DISTRITOS_NOMES.
+const MIN_KM2_CARGA_DISTRITO = 0.1;
+const RAIO_CARGA_DISTRITO_KM = 4;   // plano B (pacote sem a tabela de distritos): distância do centro do distrito à estação
 function distritosMcmv(){
-  const alvo = new Set(MCMV_DISTRITOS_NOMES.map(_semAcento));
   const ec = qfilters.estudoClasses;
-  let lista = DISTRITOS_DISPONIVEIS.filter(d => alvo.has(_semAcento(d.distrito)));
   if (ec && ESTUDO_EST && !ec.has('SEM') && !ec.has('PROJ')) {
+    if (ESTUDO_EST.distritos) {
+      return DISTRITOS_DISPONIVEIS.filter(d => { const v = ESTUDO_EST.distritos[d.distrito]; return v && [...ec].reduce((t,c) => t + (v[c]||0), 0) >= MIN_KM2_CARGA_DISTRITO; }).map(d => d.distrito);
+    }
     const ests = ESTUDO_EST.estacoes.filter(e => ec.has(e.c));
-    lista = lista.filter(d => ests.some(e => _kmEntre(d.lat, d.lon, e.la, e.lo) <= 7.7));
+    return DISTRITOS_DISPONIVEIS.filter(d => ests.some(e => _kmEntre(d.lat, d.lon, e.la, e.lo) <= RAIO_CARGA_DISTRITO_KM)).map(d => d.distrito);
   }
-  return lista.map(d => d.distrito);
+  const alvo = new Set(MCMV_DISTRITOS_NOMES.map(_semAcento));
+  return DISTRITOS_DISPONIVEIS.filter(d => alvo.has(_semAcento(d.distrito))).map(d => d.distrito);
 }
 let _carregandoMcmvExtra = false;
 async function carregarDistritosMcmvPendentes(){
@@ -9771,6 +9777,24 @@ function htmlFichaCorp(q, st){
     </div>`;
 }
 
+// Abertura do sistema: Econômico é a visão principal. Prepara o perfil sem baixar distritos (o boot baixa só os necessários).
+async function abrirNoPerfilEconomico(){
+  const ok = await carregarDadosMcmv();
+  if (!ok) return false;
+  desenharTransporte(); desenharEstudoEst();
+  const cee = document.getElementById('ly-estudoEst'); if (cee && !cee.checked) { cee.checked = true; layers.estudoEst.addTo(map); }
+  const sel = document.getElementById('q-sort'); if (sel) sel.value = 'score';
+  const ce = document.getElementById('ly-estacoes'); if (ce && !ce.checked) { ce.checked = true; layers.estacoes.addTo(map); }
+  currentProfile = 'compacto';
+  aplicarPadroesMcmv(true); aplicarPadroesCorp(false);
+  limparCacheGetSubGroups();
+  document.getElementById('profile-alto').classList.remove('on');
+  document.getElementById('profile-compacto').classList.add('on');
+  document.getElementById('profile-corp')?.classList.remove('on');
+  atualizarLegendaCorp(false);
+  _lerFiltrosNumericosAgora(true);
+  return true;
+}
 async function setProfile(p) {
   if (p === 'compacto') {
     mostrarToast('Carregando o estudo por estações…');
@@ -9803,6 +9827,10 @@ async function setProfile(p) {
   if (p === 'compacto') {
     const pend = distritosMcmv().filter(d => !regioesCarregadas.has(d));
     if (pend.length) await carregarTodosOsBairros(distritosMcmv());
+  }
+  if (p === 'alto') { // distritos clássicos do Alto padrão: só agora (a abertura é no Econômico)
+    const pend = DISTRITOS_INICIAIS.filter(d => !regioesCarregadas.has(d));
+    if (pend.length) await carregarTodosOsBairros(DISTRITOS_INICIAIS);
   }
   if (p === 'corp') {
     const pend = ['PINHEIROS','ITAIM_BIBI','MOEMA'].filter(d => !regioesCarregadas.has(d));
@@ -11314,8 +11342,17 @@ function iniciarApp(){
       const rotuloBairros = 'bairros iniciais';
       _cargaPendentes.add(rotuloBairros);
       return _comTimeout(
-        carregarDistritosIniciais(frac => _definirProgressoCarga(frac*PESO_DISTRITOS, `Carregando bairros iniciais… ${Math.round(frac*100)}%`)),
-        120000, 'distritos iniciais'
+        (async () => {
+          let nomes = DISTRITOS_INICIAIS;   // plano B: se o estudo por estações não carregar, abre como Alto padrão
+          const ok = await abrirNoPerfilEconomico().catch(() => false);
+          if (ok) nomes = distritosMcmv();
+          else {
+            mostrarToast('Não consegui carregar o estudo por estações (confira pacotes_extra/estudo_estacoes.json). Abrindo no Alto padrão.', 8000);
+            document.getElementById('profile-alto').classList.add('on'); document.getElementById('profile-compacto').classList.remove('on');
+          }
+          await carregarDistritosIniciais(frac => _definirProgressoCarga(frac*PESO_DISTRITOS, `Carregando bairros ${ok ? 'das estações A/B' : 'iniciais'}… ${Math.round(frac*100)}%`), nomes);
+        })(),
+        300000, 'distritos iniciais'
       ).then(r => { _cargaPendentes.delete(rotuloBairros); _perfMarcar('etapa concluída: bairros iniciais'); return r; });
     })(),
   ]).then(async () => {
