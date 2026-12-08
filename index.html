@@ -6222,7 +6222,7 @@ Ficamos no aguardo de um retorno.`;
   // atualiza o campo + o corpo do e-mail assim que chegar
   if (centro) {
     // 1) endereço OFICIAL de um lote da composição (esquina > maior lote; com número). 2) sem o arquivo de endereços, aproximado.
-    await carregarEnderecosLotes();
+    await carregarEnderecosLotes(gruposLotesPresp);
     const ref = loteDeReferenciaDaComposicao(gruposLotesPresp);
     let endereco, bairro = null, fonteTxt = '';
     if (ref) {
@@ -6837,15 +6837,18 @@ function colarImagemProspeccao(event){
 }
 
 // ── ENDEREÇO OFICIAL DE REFERÊNCIA (lote da composição) + BAIRRO ─────────────────────────────
-// Dados: pacotes_extra/enderecos_lotes.json (gerado por extrair_enderecos_lotes.py a partir do IPTU):
+// Dados: pacotes_extra/enderecos_lotes/*.json (gerado por extrair_enderecos_lotes.py a partir do IPTU):
 // { "SSS.QQQ.LLLL": [logradouro, número, bairro] }. Sem o arquivo, cai no endereço aproximado (Nominatim).
-let ENDERECOS_LOTES = null, _endLotesPromessa = null;
-function carregarEnderecosLotes(){
-  if (ENDERECOS_LOTES) return Promise.resolve(ENDERECOS_LOTES);
-  if (!_endLotesPromessa) _endLotesPromessa = fetchComCache('pacotes_extra/enderecos_lotes.json', 120000, 4000)
-    .then(d => (ENDERECOS_LOTES = (d && typeof d === 'object') ? d : {}))
-    .catch(() => (ENDERECOS_LOTES = {}));
-  return _endLotesPromessa;
+let ENDERECOS_LOTES = {}; const _endShards = new Map();
+// Arquivos por faixa de setor (setor // 30): pacotes_extra/enderecos_lotes/eNN.json = {L:[ruas],B:[bairros],d:{sql:[iRua,num,iBairro]}}
+function carregarEnderecosLotes(grupos){
+  const ks = new Set((grupos||[]).map(g => parseInt(String(g.qidBase).split('.')[0],10)).filter(n => !isNaN(n)).map(n => Math.floor(n/30)));
+  return Promise.all([...ks].map(k => {
+    if (!_endShards.has(k)) _endShards.set(k, fetchComCache(`pacotes_extra/enderecos_lotes/e${String(k).padStart(2,'0')}.json`, 120000, 4000)
+      .then(d => { if (d && d.d) for (const sql in d.d) { const v = d.d[sql]; ENDERECOS_LOTES[sql] = [d.L[v[0]], v[1], d.B[v[2]]]; } })
+      .catch(() => {}));
+    return _endShards.get(k);
+  })).then(() => ENDERECOS_LOTES);
 }
 const _TIPOS_LOGR = {R:'Rua',AV:'Avenida',AL:'Alameda',PC:'Praça',PCA:'Praça',TV:'Travessa',LG:'Largo',LGO:'Largo',EST:'Estrada',VD:'Viaduto',VL:'Viela',PTE:'Ponte',ROD:'Rodovia',BC:'Beco',CAM:'Caminho',PAT:'Pátio',GAL:'Galeria',VIA:'Via'};
 const _ABREV_NOME = {DR:'Dr.',DRA:'Dra.',PROF:'Prof.',PROFA:'Profa.',CEL:'Cel.',ENG:'Eng.',DEP:'Dep.',GEN:'Gen.',MAL:'Mal.',CAP:'Cap.',TEN:'Ten.',PE:'Padre',STO:'Santo',STA:'Santa',VL:'Vila',JD:'Jardim',PQ:'Parque',CID:'Cidade',CJ:'Conjunto',SRA:'Senhora',SR:'Senhor'};
@@ -6872,7 +6875,6 @@ function _temNumeroEnd(n){ const m = /^\s*(\d+)/.exec(String(n||'')); return !!m
 // Escolhe o lote cujo endereço serve de referência: esquina primeiro (se a composição tiver), depois o maior lote;
 // sem número no escolhido, pega o próximo (na mesma ordem) que tenha número. grupos: [{qidBase, lotes}]
 function loteDeReferenciaDaComposicao(grupos){
-  if (!ENDERECOS_LOTES) return null;
   const cands = [];
   grupos.forEach(g => g.lotes.forEach(l => {
     const sql = `${g.qidBase}.${l}`, end = ENDERECOS_LOTES[sql];
