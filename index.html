@@ -552,7 +552,7 @@ body.modo-captura .map-wrap{flex:1;min-height:100vh}
     </div>
     <div class="profile-toggle">
       <button class="profile-btn on" id="profile-alto" onclick="setProfile('alto')">Alto padrão</button>
-      <button class="profile-btn" id="profile-compacto" onclick="setProfile('compacto')" title="HIS compacto (estudo de nov/2026): região Lançar/Monitorar/Ignorar, perto de estações, esquina, frente larga e poucos lotes">Econômico · MCMV</button>
+      <button class="profile-btn" id="profile-compacto" onclick="setProfile('compacto')" title="HIS compacto (estudo por estações de dez/2026): classe da estação de referência (A–D), esquina, frente larga e poucos lotes">Econômico · MCMV</button>
       <button class="profile-btn" id="profile-corp" onclick="setProfile('corp')" title="Tese OUC Faria Lima (dez/2026): terrenos e composições ≥ 2.000 m² perto do metrô, com frente arterial, esquina e área de influência">Corporativo Faria Lima</button>
     </div>
   </div>
@@ -608,11 +608,14 @@ body.modo-captura .map-wrap{flex:1;min-height:100vh}
         <div style="font-size:9.5px;color:#aaa;margin:-2px 0 6px;line-height:1.4">Zona com CA máx. 1 não tem potencial de incorporação. Áreas em Operação Urbana contam como 4,0 (regra própria, não segue o zoneamento).</div>
         <div id="bloco-mcmv-filtros" style="display:none;border:1px solid #c8e6c9;background:#f4faf4;border-radius:6px;padding:6px 8px;margin:6px 0">
           <div class="fl" style="margin-top:0;color:#1b5e20">Econômico · MCMV</div>
-          <div class="fl">Estudo HIS compacto (região)</div>
-          <label class="check-row"><input type="checkbox" id="qf-estudo-LANCAR" checked onchange="atualizarFiltroNumerico()"> 🟩 Lançar</label>
-          <label class="check-row"><input type="checkbox" id="qf-estudo-MONITORAR" onchange="atualizarFiltroNumerico()"> 🟨 Monitorar</label>
-          <label class="check-row"><input type="checkbox" id="qf-estudo-IGNORAR" onchange="atualizarFiltroNumerico()"> 🟥 Ignorar</label>
-          <label class="check-row"><input type="checkbox" id="qf-estudo-SEM_DADO" onchange="atualizarFiltroNumerico()"> ⬜ Sem HIS compacto na região</label>
+          <div class="fl">Estudo por estação (raio de 700 m) – classe</div>
+          <label class="check-row"><input type="checkbox" id="qf-estudo-A" checked onchange="atualizarFiltroNumerico()"> 🟦 A – Prioritária</label>
+          <label class="check-row"><input type="checkbox" id="qf-estudo-B" checked onchange="atualizarFiltroNumerico()"> 🩵 B – Interessante</label>
+          <label class="check-row"><input type="checkbox" id="qf-estudo-C" onchange="atualizarFiltroNumerico()"> 🟫 C – Monitorar</label>
+          <label class="check-row"><input type="checkbox" id="qf-estudo-D" onchange="atualizarFiltroNumerico()"> ⬜ D – Baixa tração</label>
+          <label class="check-row"><input type="checkbox" id="qf-estudo-PROJ" onchange="atualizarFiltroNumerico()"> 🚧 Perto de estação projetada (até 2029)</label>
+          <label class="check-row"><input type="checkbox" id="qf-estudo-SEM" onchange="atualizarFiltroNumerico()"> ⚪ Fora do raio das estações</label>
+          <div style="font-size:9.5px;color:#888;line-height:1.4;margin-bottom:4px">A estação de referência é aquela cuja área exclusiva de 700 m contém o centro da composição (estudo HIS-2, dez/2026; vizinhas dividem a região entre si).</div>
           <div class="fl">Máx. de lotes na composição</div>
           <div class="minmax-row"><input type="number" id="qf-nlotes-max" value="2" min="1" step="1" placeholder="Máx" inputmode="numeric" oninput="atualizarFiltroNumerico()"></div>
           <div class="fl">Frente mínima da composição (m)</div>
@@ -841,6 +844,7 @@ body.modo-captura .map-wrap{flex:1;min-height:100vh}
       <div class="layer-row"><input type="checkbox" id="ly-areaEnvoltoria" onchange="toggleLayer('areaEnvoltoria')"><div class="layer-swatch" style="background:rgba(0,105,92,.12);border:1.5px dashed #00695c"></div><label for="ly-areaEnvoltoria">Áreas envoltórias (CONDEPHAAT/CONPRESP/IPHAN)</label></div>
       <div class="layer-row"><input type="checkbox" id="ly-bairroAmbiental" onchange="toggleLayer('bairroAmbiental')"><div class="layer-swatch" style="background:rgba(46,125,50,.12);border:1.5px dashed #2e7d32"></div><label for="ly-bairroAmbiental">Bairros ambientais</label></div>
       <div class="layer-row"><input type="checkbox" id="ly-estacoes" onchange="toggleLayer('estacoes')"><div class="layer-swatch" style="background:#1b5e20;border:2px solid #f9a825;border-radius:50%;width:10px;height:10px"></div><label for="ly-estacoes">Estações de trem e metrô (existentes e futuras)</label></div>
+      <div class="layer-row"><input type="checkbox" id="ly-estudoEst" onchange="toggleLayer('estudoEst')"><div class="layer-swatch" style="background:rgba(0,176,185,.3);border:1.5px solid #00B0B9"></div><label for="ly-estudoEst">Estudo por estações: áreas de 700 m (cor = classe A–D)</label></div>
       <div class="layer-row"><input type="checkbox" id="ly-linhas" onchange="toggleLayer('linhas')"><div class="layer-swatch" style="background:transparent;border-top:3px solid #455a64;height:0;margin-top:6px"></div><label for="ly-linhas">Linhas de trem e metrô (só visualização)</label></div>
       <div class="layer-row" style="border-top:1px solid #eee;margin-top:6px;padding-top:8px"><input type="checkbox" id="ly-regioes" checked onchange="toggleCamadaRegioes()"><div class="layer-swatch" style="background:#5c6bc0;opacity:.35;border:1.5px dashed #5c6bc0"></div><label for="ly-regioes">Regiões disponíveis (<span id="contador-regioes-disponiveis">108</span>) — clique no mapa p/ carregar</label></div>
       <button class="btn" style="width:100%;margin-top:6px;font-size:11.5px" onclick="carregarTodosOsBairros()">🗺️ Exibir todos os bairros</button>
@@ -3407,6 +3411,7 @@ const layers = {
   ou: L.layerGroup(),
   geoimovel: L.layerGroup(),
   estacoes: L.layerGroup(),
+  estudoEst: L.layerGroup(),
   linhas: L.layerGroup(),
   // Lotes oficiais do cadastro fiscal da Prefeitura (GeoSampa, WMS) — pra
   // comparar visualmente com os nossos próprios contornos de lote (às
@@ -3440,7 +3445,7 @@ let qfilters={
   precoMin:0, precoMax:Infinity,   // R$/m²
   caMin:0, caMax:Infinity,
   nLotesMax:Infinity, estRaio:Infinity, estModo:'todos', estFuturas:false, // só valem no perfil MCMV
-  frenteMin:0, regMin:0, soEsquina:false, usoClasses:null, estudoClasses:null, // idem (estudo HIS compacto, 23/11/2026)
+  frenteMin:0, regMin:0, soEsquina:false, usoClasses:null, estudoClasses:null, // idem (estudo por estações, dez/2026: A, B, C, D, PROJ, SEM)
   corp:null,                       // filtros do perfil Corporativo Faria Lima (ver _lerFiltrosCorp)
   caMaxZonaMin:2, caMaxZonaMax:Infinity,  // CA máx do zoneamento: padrão 2 (abaixo disso não há potencial de incorporação)
 };
@@ -3485,9 +3490,9 @@ function _lerFiltrosMcmv(){
   qfilters.soEsquina = !!document.getElementById('qf-esquina')?.checked;
   const usos = ['comercial','misto','residencial','vago'].filter(c => document.getElementById('qf-uso-'+c)?.checked);
   qfilters.usoClasses = usos.length && usos.length < 4 ? new Set(usos) : null;
-  const ests = ['LANCAR','MONITORAR','IGNORAR','SEM_DADO'].filter(c => document.getElementById('qf-estudo-'+c)?.checked);
-  qfilters.estudoClasses = ests.length && ests.length < 4 ? new Set(ests) : null;
-  if (typeof currentProfile!=='undefined' && currentProfile==='compacto' && !_soLancarAtivo()) carregarDistritosMcmvPendentes();
+  const ests = ESTUDO_CLASSES_ORDEM.filter(c => document.getElementById('qf-estudo-'+c)?.checked);
+  qfilters.estudoClasses = ests.length && ests.length < ESTUDO_CLASSES_ORDEM.length ? new Set(ests) : null;
+  if (typeof currentProfile!=='undefined' && currentProfile==='compacto') carregarDistritosMcmvPendentes();
 }
 let selectedSql=null, selectedQid=null, selectedSubId=null, selectedBairro=null, visibleLotes=[], visibleQuadras=[];
 
@@ -3744,7 +3749,7 @@ function getSubGroups(q) {
   let _base = _subGroupsCache.get(_chaveCache);
   if (!_base) { _base = _calcularSubGroups(q); _subGroupsCache.set(_chaveCache, _base); }
   if (currentProfile === 'alto') return _subsAltoComPipeline(q, _base, _chaveCache);
-  if (currentProfile === 'compacto' && HIS_COMP && TRANSPORTE) return _expandirSubsCompacto(q, _base, _chaveCache);
+  if (currentProfile === 'compacto' && ESTUDO_EST && TRANSPORTE) return _expandirSubsCompacto(q, _base, _chaveCache);
   return _base;
 }
 // ── PERFIL ECONÔMICO: composições possíveis dentro de um grupo contíguo maior ──
@@ -6191,13 +6196,13 @@ async function abrirModalProspeccao(qid, subId, bairroHint){
   document.getElementById('presp-corretor-email').value = '';
   document.getElementById('presp-endereco').value = 'Buscando endereço de referência...';
 
-  const corpoBase = (endereco, linkMaps) =>
+  const corpoBase = (endereco, linkMaps, bairro) =>
 `Olá! Tudo bem?
 
 Poderiam, por gentileza, levantar essa área junto aos proprietários? Segue o resumo da composição:
 
 • Quadra fiscal: ${formatarQidExibicao(q.id)}
-• Bairro: ${q.bairro}
+• Bairro: ${bairro || q.bairro}
 • Lotes: ${textoLotesPresp}
 • Área total: ${areaTotalPresp.toLocaleString('pt-BR')} m²${endereco?`
 • Endereço de referência: ${endereco}`:''}
@@ -6216,11 +6221,27 @@ Ficamos no aguardo de um retorno.`;
   // Busca o endereço em segundo plano (não trava a abertura do modal) e
   // atualiza o campo + o corpo do e-mail assim que chegar
   if (centro) {
-    const endereco = await buscarEnderecoReferencia(centro.lat, centro.lon);
+    // 1) endereço OFICIAL de um lote da composição (esquina > maior lote; com número). 2) sem o arquivo de endereços, aproximado.
+    await carregarEnderecosLotes();
+    const ref = loteDeReferenciaDaComposicao(gruposLotesPresp);
+    let endereco, bairro = null, fonteTxt = '';
+    if (ref) {
+      endereco = ref.enderecoTxt;
+      fonteTxt = `Lote ${ref.sql}${ref.esquina ? ' (esquina)' : ''} · ${Math.round(ref.area).toLocaleString('pt-BR')} m²${ref.semNumero ? ' · nenhum lote da composição tem número no cadastro' : ''}`;
+      const bGoogle = await bairroPeloGoogle(endereco, centro);
+      bairro = bGoogle || ref.bairroIptu || null;
+      fonteTxt += bGoogle ? ' · bairro: Google Maps' : (ref.bairroIptu ? ' · bairro: cadastro do IPTU' : '');
+    } else {
+      endereco = await buscarEnderecoReferencia(centro.lat, centro.lon);
+      fonteTxt = endereco ? 'Endereço aproximado (arquivo de endereços dos lotes não publicado)' : '';
+    }
+    _prospeccaoAtual.bairroOficial = bairro;
     document.getElementById('presp-endereco').value = endereco || 'Não encontrado — preencha manualmente, se souber.';
+    const fEl = document.getElementById('presp-endereco-fonte'); if (fEl) fEl.textContent = fonteTxt;
+    if (bairro) document.getElementById('presp-sub').textContent = document.getElementById('presp-sub').textContent.replace(q.bairro, bairro);
     // só reescreve o corpo se o usuário ainda não tiver editado manualmente
     if (document.getElementById('presp-corpo').value === corpoBase('', linkMapsInicial)) {
-      document.getElementById('presp-corpo').value = corpoBase(endereco, linkMapsInicial);
+      document.getElementById('presp-corpo').value = corpoBase(endereco, linkMapsInicial, bairro);
     }
   } else {
     document.getElementById('presp-endereco').value = '';
@@ -6813,6 +6834,72 @@ function colarImagemProspeccao(event){
       return;
     }
   }
+}
+
+// ── ENDEREÇO OFICIAL DE REFERÊNCIA (lote da composição) + BAIRRO ─────────────────────────────
+// Dados: pacotes_extra/enderecos_lotes.json (gerado por extrair_enderecos_lotes.py a partir do IPTU):
+// { "SSS.QQQ.LLLL": [logradouro, número, bairro] }. Sem o arquivo, cai no endereço aproximado (Nominatim).
+let ENDERECOS_LOTES = null, _endLotesPromessa = null;
+function carregarEnderecosLotes(){
+  if (ENDERECOS_LOTES) return Promise.resolve(ENDERECOS_LOTES);
+  if (!_endLotesPromessa) _endLotesPromessa = fetchComCache('pacotes_extra/enderecos_lotes.json', 120000, 4000)
+    .then(d => (ENDERECOS_LOTES = (d && typeof d === 'object') ? d : {}))
+    .catch(() => (ENDERECOS_LOTES = {}));
+  return _endLotesPromessa;
+}
+const _TIPOS_LOGR = {R:'Rua',AV:'Avenida',AL:'Alameda',PC:'Praça',PCA:'Praça',TV:'Travessa',LG:'Largo',LGO:'Largo',EST:'Estrada',VD:'Viaduto',VL:'Viela',PTE:'Ponte',ROD:'Rodovia',BC:'Beco',CAM:'Caminho',PAT:'Pátio',GAL:'Galeria',VIA:'Via'};
+const _ABREV_NOME = {DR:'Dr.',DRA:'Dra.',PROF:'Prof.',PROFA:'Profa.',CEL:'Cel.',ENG:'Eng.',DEP:'Dep.',GEN:'Gen.',MAL:'Mal.',CAP:'Cap.',TEN:'Ten.',PE:'Padre',STO:'Santo',STA:'Santa',VL:'Vila',JD:'Jardim',PQ:'Parque',CID:'Cidade',CJ:'Conjunto',SRA:'Senhora',SR:'Senhor'};
+const _PARTICULAS = new Set(['DA','DE','DO','DAS','DOS','E','A','O']);
+function _tituloPalavras(txt, abrevs, aposPrefixo){
+  return txt.split(/\s+/).filter(Boolean).map((w,i) => {
+    const up = w.toUpperCase();
+    if (abrevs && abrevs[up]) return abrevs[up];
+    if ((i > 0 || aposPrefixo) && _PARTICULAS.has(up)) return up.toLowerCase();
+    return up.charAt(0) + up.slice(1).toLowerCase();
+  }).join(' ');
+}
+function formatarLogradouroIptu(raw){ // "R S CAETANO" -> "Rua São Caetano"; "AV DR CARDOSO DE MELO" -> "Avenida Dr. Cardoso de Melo"
+  const t = String(raw||'').trim().replace(/\s+/g,' ');
+  if (!t) return '';
+  const partes = t.split(' ');
+  let tipo = '';
+  if (_TIPOS_LOGR[partes[0].toUpperCase()] && partes.length > 1) { tipo = _TIPOS_LOGR[partes.shift().toUpperCase()]; }
+  if (tipo && partes.length > 1 && partes[0].toUpperCase() === 'S') partes[0] = 'São'; // "R S CAETANO"
+  return (tipo ? tipo + ' ' : '') + _tituloPalavras(partes.join(' '), _ABREV_NOME, !!tipo);
+}
+function formatarBairroIptu(raw){ return _tituloPalavras(String(raw||'').trim(), _ABREV_NOME); }
+function _temNumeroEnd(n){ const m = /^\s*(\d+)/.exec(String(n||'')); return !!m && parseInt(m[1],10) > 0; }
+// Escolhe o lote cujo endereço serve de referência: esquina primeiro (se a composição tiver), depois o maior lote;
+// sem número no escolhido, pega o próximo (na mesma ordem) que tenha número. grupos: [{qidBase, lotes}]
+function loteDeReferenciaDaComposicao(grupos){
+  if (!ENDERECOS_LOTES) return null;
+  const cands = [];
+  grupos.forEach(g => g.lotes.forEach(l => {
+    const sql = `${g.qidBase}.${l}`, end = ENDERECOS_LOTES[sql];
+    if (!end || !end[0]) return;
+    const a = IPTU_RAW[sql];
+    cands.push({sql, lote:l, area: LOTES_AREA[sql]||0, esquina: !!a && (a[9]===1 || a[9]===6), end});
+  }));
+  if (!cands.length) return null;
+  cands.sort((a,b) => (b.esquina - a.esquina) || (b.area - a.area));
+  const comNum = cands.find(c => _temNumeroEnd(c.end[1]));
+  const esc = comNum || cands[0];
+  return {...esc, semNumero: !comNum, enderecoTxt: [formatarLogradouroIptu(esc.end[0]), _temNumeroEnd(esc.end[1]) ? String(parseInt(esc.end[1],10)) : ''].filter(Boolean).join(', '), bairroIptu: formatarBairroIptu(esc.end[2])};
+}
+// Chave do Google Geocoding API (opcional). Sem chave, o bairro vem do cadastro do IPTU. Veja a orientação para criar a chave.
+let GOOGLE_GEOCODING_KEY = '';
+async function bairroPeloGoogle(enderecoTxt, centro){
+  if (!GOOGLE_GEOCODING_KEY || !enderecoTxt) return null;
+  try {
+    let url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(enderecoTxt + ', São Paulo, SP, Brasil')}&language=pt-BR&region=br&key=${GOOGLE_GEOCODING_KEY}`;
+    if (centro) url += `&bounds=${centro.lat-0.03},${centro.lon-0.03}|${centro.lat+0.03},${centro.lon+0.03}`; // privilegia a vizinhança (ruas homônimas)
+    const r = await fetch(url); if (!r.ok) return null;
+    const d = await r.json(); if (d.status !== 'OK' || !d.results?.length) return null;
+    const comps = d.results[0].address_components || [];
+    const pega = t => comps.find(c => c.types.includes(t));
+    const c = pega('sublocality_level_1') || pega('sublocality') || pega('neighborhood');
+    return c ? c.long_name : null;
+  } catch(e) { console.warn('Bairro pelo Google falhou:', e); return null; }
 }
 // Busca o endereço de referência (rua + número aprox.) via geocodificação reversa
 // gratuita do OpenStreetMap (Nominatim) — não precisa de conta nem chave de API
@@ -7469,19 +7556,21 @@ function applyQFilters() {
 // só quando o perfil é ligado ou uma camada de transporte é aberta — não
 // pesam na abertura do app.
 // ═══════════════════════════════════════════════════════════════════════
-let TRANSPORTE = null, HIS_COMP = null, _mcmvCarregando = null;
+let TRANSPORTE = null, ESTUDO_EST = null, _mcmvCarregando = null;
 const TETO_HIS2 = 383636.74;
 const _hisCache = new Map(), _atribLotesCache = new Map(), _estGrade = new Map(), _estGradeTodas = new Map(), _mcmvTerrenoCache = new Map(), _centroRapidoCache = new Map();
-async function carregarDadosMcmv(){
-  if (HIS_COMP && TRANSPORTE) return true;
+// exigirEstudo=false: só o transporte basta (ex.: camada de estações do Corporativo)
+async function carregarDadosMcmv(exigirEstudo = true){
+  if (TRANSPORTE && (ESTUDO_EST || !exigirEstudo)) return true;
   if (_mcmvCarregando) return _mcmvCarregando;
   _mcmvCarregando = (async()=>{
     try {
       const [h, tr] = await Promise.all([
-        fetchComCache('pacotes_extra/his_compacto.json', 60000, 4000),
+        fetchComCache('pacotes_extra/estudo_estacoes.json', 60000, 4000),
         fetchComCache('pacotes_extra/transporte.json', 60000, 4000)]);
-      if (!h || !tr) return false;
-      HIS_COMP = h; TRANSPORTE = tr;
+      if (!tr || (!h && exigirEstudo)) return false;
+      if (h) ESTUDO_EST = h;
+      TRANSPORTE = tr;
       _estGrade.clear(); _estGradeTodas.clear(); _mcmvTerrenoCache.clear();
       tr.estacoes.forEach((e,i)=>{
         const k = Math.floor(e[0]/0.01)+','+Math.floor(e[1]/0.01);
@@ -7530,7 +7619,8 @@ function incidenciaTerrenoMcmv(q, area, lotes, estudo){
   try {
     const ref = refDaComposicao(q.id.split('-')[0], lotes);
     const av = ref ? avaliarTerreno(q.lat, q.lon, ref, area, q.zona) : null;
-    const pm2 = estudo && estudo.pm ? Math.min(estudo.pm, TETO_HIS2/36) : TETO_HIS2/36; // R$/m² mediano das vendas HIS compacto da região (estudo)
+    const pmEst = estudo ? (estudo.tipo==='EXIST' ? estudo.est.pm : estudo.proj && estudo.proj.pm) : null; // R$/m² médio do HIS-2 vendido no raio da estação (estudo)
+    const pm2 = pmEst ? Math.min(pmEst, TETO_HIS2/36) : TETO_HIS2/36;
     if (av && av.suficiente) {
       const ca = caEfetivo(q.zona, q.ou);
       const incid = av.mediana / (ca*0.8*pm2);
@@ -7579,9 +7669,9 @@ function distEstacaoFiltro(lat, lon, modo, incluirFuturas, raioMax){
   return best;
 }
 function _passaFiltrosGeoMcmv(q, sub){ // estudo HIS + distância da estação (os testes geográficos, mais caros)
-  if (qfilters.estudoClasses && HIS_COMP) {
+  if (qfilters.estudoClasses && ESTUDO_EST) {
     const c = centroRapidoSub(q, sub.lotes);
-    if (!qfilters.estudoClasses.has(estudoClasse(areaHisDoPonto(c.lat, c.lon)))) return false;
+    if (!qfilters.estudoClasses.has(estudoClasse(estudoEstacaoDoPonto(c.lat, c.lon)))) return false;
   }
   if (qfilters.estRaio < Infinity) {
     const c = centroRapidoSub(q, sub.lotes);
@@ -7590,7 +7680,7 @@ function _passaFiltrosGeoMcmv(q, sub){ // estudo HIS + distância da estação (
   return true;
 }
 function _assinaturaGeoMcmv(){
-  return (qfilters.estudoClasses && HIS_COMP ? [...qfilters.estudoClasses].sort().join(',') : '-')+'|'+qfilters.estRaio+'|'+qfilters.estModo+'|'+(qfilters.estFuturas?1:0);
+  return (qfilters.estudoClasses && ESTUDO_EST ? [...qfilters.estudoClasses].sort().join(',') : '-')+'|'+qfilters.estRaio+'|'+qfilters.estModo+'|'+(qfilters.estFuturas?1:0);
 }
 function subPassaFiltrosMcmv(q, sub, geoJaTestado){
   if (sub.n > qfilters.nLotesMax) return false;
@@ -7617,17 +7707,18 @@ function subPassaFiltrosMcmv(q, sub, geoJaTestado){
 // Distritos habilitados por padrão no perfil MCMV (lista do Matheus, 17/11/2026)
 const MCMV_DISTRITOS_NOMES = ['Vila Leopoldina','Lapa','Pirituba','Jaraguá','Barra Funda','Freguesia do Ó','Santa Cecília','República','Bom Retiro','Santana','Tucuruvi','Jabaquara','Campo Grande','Vila Andrade','Jardim São Luís','Campo Limpo','Capão Redondo','Cidade Dutra','Grajaú','Parelheiros','Ipiranga','Cursino','Vila Prudente','São Lucas','Água Rasa','Sapopemba','São Mateus','Butantã','Morumbi','Vila Sônia','Jaguaré','Perus','Liberdade','Sé','Brás','Cambuci','Mooca','Belém','Tatuapé','Carrão','Penha','Vila Matilde','Artur Alvim','Itaquera','José Bonifácio','Guaianases','Lajeado','Cangaíba','Ermelino Matarazzo','São Miguel','Jardim Helena','Vila Curuçá','Itaim Paulista','Jardim Ângela','Iguatemi','Vila Formosa','Brasilândia','São Rafael'];
 function _semAcento(s){ return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[_-]/g,' ').trim(); }
-// Distritos sem nenhuma sobreposição com regiões "Lançar" do estudo HIS compacto:
-// só são carregados quando o filtro de estudo inclui outras classes (Monitorar/Ignorar/Sem dado)
-const MCMV_DISTRITOS_SEM_LANCAR = ['Grajaú','Brasilândia','Parelheiros','Ermelino Matarazzo','São Lucas','Vila Prudente'];
-function _soLancarAtivo(){
-  const ec = qfilters.estudoClasses;
-  return !!(ec && ec.size===1 && ec.has('LANCAR'));
-}
+// Com poucas classes marcadas (ex.: só A e B), distritos longe de qualquer estação dessas classes nem precisam
+// ser carregados: usa o centro do distrito + folga de 7 km (o maior distrito testado ficou a 4,6 km do polígono
+// mais próximo) + raio da área da estação (0,7 km). Com "Fora do raio" ou "Projetada" marcados, carrega tudo.
 function distritosMcmv(){
   const alvo = new Set(MCMV_DISTRITOS_NOMES.map(_semAcento));
-  if (_soLancarAtivo()) MCMV_DISTRITOS_SEM_LANCAR.forEach(n => alvo.delete(_semAcento(n)));
-  return DISTRITOS_DISPONIVEIS.filter(d => alvo.has(_semAcento(d.distrito))).map(d=>d.distrito);
+  const ec = qfilters.estudoClasses;
+  let lista = DISTRITOS_DISPONIVEIS.filter(d => alvo.has(_semAcento(d.distrito)));
+  if (ec && ESTUDO_EST && !ec.has('SEM') && !ec.has('PROJ')) {
+    const ests = ESTUDO_EST.estacoes.filter(e => ec.has(e.c));
+    lista = lista.filter(d => ests.some(e => _kmEntre(d.lat, d.lon, e.la, e.lo) <= 7.7));
+  }
+  return lista.map(d => d.distrito);
 }
 let _carregandoMcmvExtra = false;
 async function carregarDistritosMcmvPendentes(){
@@ -7659,7 +7750,7 @@ function aplicarPadroesMcmv(ligar){
     const esq=document.getElementById('qf-esquina'); if(esq) esq.checked=false;
     if (_mcmvCatsAlto === null) { _mcmvCatsAlto = {}; _CATS_MCMV_EXTRA.forEach(c=>{ const el=document.getElementById('q-show-'+c); if(el){ _mcmvCatsAlto[c]=el.checked; el.checked=true; } }); _recalcCategoriasVisiveis(); }
     ['comercial','misto','residencial','vago'].forEach(c=>{ const el=document.getElementById('qf-uso-'+c); if(el) el.checked=true; });
-    ['LANCAR','MONITORAR','IGNORAR','SEM_DADO'].forEach(c=>{ const el=document.getElementById('qf-estudo-'+c); if(el) el.checked = (c==='LANCAR'); });
+    ESTUDO_CLASSES_ORDEM.forEach(c=>{ const el=document.getElementById('qf-estudo-'+c); if(el) el.checked = (c==='A' || c==='B'); });
     const r=document.querySelector('input[name="qf-est-modo"][value="todos"]'); if(r) r.checked=true;
     const f=document.getElementById('qf-est-futuras'); if(f) f.checked=false;
   } else {
@@ -7679,8 +7770,16 @@ function aplicarPadroesMcmv(ligar){
   if (ligar) { qfilters.caMaxZonaMin = num('qf-camax-min',0); qfilters.areaMin = num('qf-area-min',0); qfilters.areaMax = num('qf-area-max',Infinity); }
   _lerFiltrosMcmv();
 }
-// ── Estudo HIS compacto (23/11/2026): decisão Lançar/Monitorar/Ignorar por área de ponderação ──
-// Pacote pacotes_extra/his_compacto.json: polígonos [lon,lat] + métricas do estudo (HIS-1 e HIS-2 até 35 m²).
+// ── Estudo por estações (dez/2026): cada estação é a área de referência ─────────────────────────
+// Pacote pacotes_extra/estudo_estacoes.json (gerado por gerar_estudo_estacoes.py a partir do mapa/planilha do estudo):
+// 139 estações com área EXCLUSIVA de 700 m (polígono [lon,lat], recortado pela fronteira das vizinhas), classe A–D,
+// score 0–100, métricas HIS-2 e empreendimentos, mais as estações projetadas. Substitui as áreas de ponderação
+// (Lançar/Monitorar/Ignorar) do estudo de nov/2026.
+const ESTUDO_CLASSES_ORDEM = ['A','B','C','D','PROJ','SEM'];
+const ESTUDO_CLASSES = {
+  A:{rot:'A – Prioritária', cor:'#00B0B9'}, B:{rot:'B – Interessante', cor:'#7FD0D5'}, C:{rot:'C – Monitorar', cor:'#C7B299'},
+  D:{rot:'D – Baixa tração', cor:'#B0AEA7'}, PROJ:{rot:'Estação projetada (até 2029)', cor:'#f9a825'}, SEM:{rot:'Fora do raio das estações', cor:'#757575'},
+};
 function _pontoEmAnel(x, y, ring){
   let dentro = false;
   for (let i=0, j=ring.length-1; i<ring.length; j=i++) {
@@ -7689,38 +7788,46 @@ function _pontoEmAnel(x, y, ring){
   }
   return dentro;
 }
-let _hisGrade = null, _hisGradeRef = null;
-function _montarHisGrade(){ // índice espacial (células de 0,01°) das áreas de ponderação: evita varrer todas a cada ponto
-  _hisGrade = new Map(); _hisGradeRef = HIS_COMP;
-  HIS_COMP.areas.forEach((a, i) => {
+let _estEstGrade = null, _estEstGradeRef = null;
+function _montarGradeEstudoEst(){ // índice espacial (células de 0,01°) das áreas das estações
+  _estEstGrade = new Map(); _estEstGradeRef = ESTUDO_EST;
+  ESTUDO_EST.estacoes.forEach((a, i) => {
     const bb = a.bb, x0 = Math.floor(bb[0]/0.01), x1 = Math.floor(bb[2]/0.01), y0 = Math.floor(bb[1]/0.01), y1 = Math.floor(bb[3]/0.01);
-    for (let x=x0; x<=x1; x++) for (let y=y0; y<=y1; y++) { const k = x+','+y; let arr = _hisGrade.get(k); if (!arr) _hisGrade.set(k, arr = []); arr.push(i); }
+    for (let x=x0; x<=x1; x++) for (let y=y0; y<=y1; y++) { const k = x+','+y; let arr = _estEstGrade.get(k); if (!arr) _estEstGrade.set(k, arr = []); arr.push(i); }
   });
 }
-function areaHisDoPonto(lat, lon){
-  if (!HIS_COMP) return null;
+// Estação de referência do ponto: {tipo:'EXIST', est, dist} (dentro da área exclusiva de uma estação existente),
+// {tipo:'PROJ', proj, dist} (até 700 m de estação projetada até 2029, fora de qualquer área existente) ou null.
+function estudoEstacaoDoPonto(lat, lon){
+  if (!ESTUDO_EST) return null;
   const k = lat.toFixed(5)+','+lon.toFixed(5);
   if (_hisCache.has(k)) return _hisCache.get(k);
-  if (_hisGradeRef !== HIS_COMP) _montarHisGrade();
-  let achada = null;
-  const cand = _hisGrade.get(Math.floor(lon/0.01)+','+Math.floor(lat/0.01)) || [];
-  for (const i of cand) { // ordem original preservada (índices crescentes)
-    const a = HIS_COMP.areas[i];
-    const bb = a.bb; if (lon<bb[0] || lon>bb[2] || lat<bb[1] || lat>bb[3]) continue;
-    if (!_pontoEmAnel(lon, lat, a.g[0])) continue;
-    let furo = false;
-    for (let h=1; h<a.g.length; h++) if (_pontoEmAnel(lon, lat, a.g[h])) { furo = true; break; }
-    if (!furo) { achada = a; break; }
+  if (_estEstGradeRef !== ESTUDO_EST) _montarGradeEstudoEst();
+  let r = null;
+  const cand = _estEstGrade.get(Math.floor(lon/0.01)+','+Math.floor(lat/0.01)) || [];
+  for (const i of cand) {
+    const a = ESTUDO_EST.estacoes[i], bb = a.bb;
+    if (lon<bb[0] || lon>bb[2] || lat<bb[1] || lat>bb[3]) continue;
+    if (_pontoEmAnel(lon, lat, a.g)) { r = {tipo:'EXIST', est:a, dist: Math.round(_kmEntre(lat, lon, a.la, a.lo)*1000)}; break; }
   }
-  _hisCache.set(k, achada);
-  return achada;
+  if (!r) {
+    (ESTUDO_EST.projetadas || []).forEach(p => {
+      if (p.h !== 'ate_2029') return;
+      const d = _kmEntre(lat, lon, p.la, p.lo)*1000;
+      if (d <= ESTUDO_EST.raio && (!r || d < r.dist)) r = {tipo:'PROJ', proj:p, dist: Math.round(d)};
+    });
+  }
+  _hisCache.set(k, r);
+  return r;
 }
-function estudoClasse(a){ return !a ? 'SEM_DADO' : a.d===1 ? 'LANCAR' : a.d===2 ? 'MONITORAR' : a.d===3 ? 'IGNORAR' : 'SEM_DADO'; }
-// Lançar vale 10 + bônus pela prioridade do estudo (1 = +5, 2 = +3, 3 = +1); Monitorar 6; sem HIS na região 2; Ignorar 0
-function ptsEstudoHis(a){
-  const c = estudoClasse(a);
-  if (c==='LANCAR') return Math.min(15, 10 + ({1:5,2:3,3:1}[a.p]||0));
-  return c==='MONITORAR' ? 6 : c==='SEM_DADO' ? 2 : 0;
+function estudoClasse(r){ return !r ? 'SEM' : r.tipo==='PROJ' ? 'PROJ' : r.est.c; }
+// Fração do peso do estudo no score: base pela classe + até 0,20 pelo score da estação (0–100).
+// A 0,80–1,00 · B 0,60–0,80 · C 0,35–0,55 · D 0,10–0,30 · projetada 0,25 · fora do raio 0,05
+function fracaoEstudoEst(r){
+  if (!r) return 0.05;
+  if (r.tipo === 'PROJ') return 0.25;
+  const base = {A:0.80, B:0.60, C:0.35, D:0.10}[r.est.c] || 0.10;
+  return Math.min(1, base + 0.20*Math.max(0, Math.min(100, r.est.s||0))/100);
 }
 // Atributos do cadastro IPTU da composição: esquina, frente (soma das testadas) e uso
 const USOS_IPTU_RESIDENCIAL = new Set([2,3,5,7,8,14,32,33,34,37]); // inclui "predominância residencial"
@@ -7926,9 +8033,9 @@ function scoreMcmvDetalhe(q, area, n, lotes, rapido){
   const P = PESOS_MCMV;
   const ce = centroRapidoSub(q, lotes);
   const est = estacaoAtrativa(ce.lat, ce.lon);
-  const estudo = areaHisDoPonto(ce.lat, ce.lon);
+  const estudo = estudoEstacaoDoPonto(ce.lat, ce.lon);
   const at = atributosLotes(q, lotes, rapido);
-  const estudoPts = Math.round(ptsEstudoHis(estudo) * P.estudo/15); // Lançar 20–30, Monitorar 12, sem HIS na região 4, Ignorar 0
+  const estudoPts = Math.round(fracaoEstudoEst(estudo) * P.estudo); // classe A 18–22, B 13–18, C 8–12, D 2–7, projetada 6, fora do raio 1 (de 22)
   const estPts = est ? Math.round(est.pts * P.est/25) : 0;
   const zon = Math.round((ZONA_MCMV[q.zona] || 0) * P.zon/10);
   const neg = Math.round(FRACAO_LOTES(n) * P.lotes);
@@ -7947,7 +8054,7 @@ function scoreMcmvDetalhe(q, area, n, lotes, rapido){
 }
 function scoreMcmv(q, area, n, lotes){
   if (n === 0) return 0;
-  if (!HIS_COMP || !TRANSPORTE) return 0;
+  if (!ESTUDO_EST || !TRANSPORTE) return 0;
   return scoreMcmvDetalhe(q, area, n, lotes).total;
 }
 function htmlScoreMcmv(q, stats){
@@ -7956,7 +8063,7 @@ function htmlScoreMcmv(q, stats){
   const estTxt = d.est && d.est.pts ? `${d.est.classe==='E'?'🚇 Enorme atrativo':'🚧 Grande atrativo'} · ${d.est.modo==='metro'?'metrô':'trem'} — ${d.est.nome} (${d.est.linha}), ${d.est.m} m · ${d.est.prazo}` : 'Nenhuma estação existente ou prevista até 2030 em 1,5 km';
   const nTxt = stats.n===1?'1 lote (proprietário único, se confirmado)':stats.n+' lotes';
   return [
-    scoreBar('Estudo HIS compacto ('+(d.estudo?(d.estudo.d===1?'Lançar':d.estudo.d===2?'Monitorar':'Ignorar'):'sem HIS compacto na região')+')', d.estudoPts, PESOS_MCMV.estudo),
+    scoreBar('Estudo por estação ('+(d.estudo ? (d.estudo.tipo==='EXIST' ? 'classe '+d.estudo.est.c+' · '+escapeHtmlHistorico(d.estudo.est.n) : 'estação projetada · '+escapeHtmlHistorico(d.estudo.proj.n)) : 'fora do raio das estações')+')', d.estudoPts, PESOS_MCMV.estudo),
     scoreBar('Estação de trem/metrô', d.estPts, PESOS_MCMV.est),
     scoreBar('Zoneamento ('+q.zona+')', d.zon, PESOS_MCMV.zon),
     scoreBar('Nº de lotes ('+nTxt+')', d.neg, PESOS_MCMV.lotes),
@@ -7972,7 +8079,7 @@ function htmlScoreMcmv(q, stats){
       <div style="font-weight:700;margin-bottom:3px">Transporte e negociação</div>
       <div>${estTxt}</div>
       <div style="margin-top:4px;color:#6d4c00"><strong>Negociação:</strong> priorizar permuta (física ou financeira) ou dinheiro com fluxo alongado após a aprovação do projeto — por isso o score favorece proprietário único ou poucos.</div>
-    </div>` + htmlEstudoHis(d);
+    </div>` + htmlEstudoEstacao(d);
 }
 // Outras combinações possíveis dentro do mesmo grupo contíguo (perfil Econômico)
 function htmlAlternativasCompacto(q, stats){
@@ -8004,28 +8111,38 @@ function htmlAlternativasCompacto(q, stats){
     ${linhas}
   </div>`;
 }
-function htmlEstudoHis(d){
-  const a = d.estudo, at = d.at;
+function htmlEstudoEstacao(d){
+  const r = d.estudo, at = d.at;
+  const esc = escapeHtmlHistorico;
   const fm = v=>v==null?'—':Math.round(v).toLocaleString('pt-BR');
   const fx = (v,dec)=>v==null?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+  const pc = v=>v==null?'—':Math.round(v*100)+'%';
   const linhaLote = `<div style="margin-top:3px;color:#555"><strong>Cadastro IPTU:</strong> frente ${at.frente!=null?fx(at.frente,1)+' m'+(at.nFaces>1?' (maior de '+at.nFaces+' faces)':''):'sem testada'} · ${at.esquina?'esquina (lote '+at.esquinaLotes.join(', ')+')':'não é esquina'} · uso ${({comercial:'comercial / não residencial',misto:'misto',residencial:'residencial',vago:'terreno vago'}[at.uso]||'sem cadastro')}${at.usosTxt.length?' — '+at.usosTxt.map(escapeHtmlHistorico).join('; '):''}</div>`;
-  if (!HIS_COMP) return `<div style="margin-top:8px;padding:8px 10px;border:1px solid #e0e0e0;border-left:4px solid #757575;border-radius:6px;font-size:11.5px;background:#fafafa"><div style="font-weight:700">Estudo HIS compacto</div><div>Pacote do estudo (his_compacto.json) não foi carregado.</div>${linhaLote}</div>`;
-  if (!a) return `<div style="margin-top:8px;padding:8px 10px;border:1px solid #e0e0e0;border-left:4px solid #757575;border-radius:6px;font-size:11.5px;background:#fafafa"><div style="font-weight:700">Estudo HIS compacto · fora das áreas mapeadas</div>${linhaLote}</div>`;
-  const cl = estudoClasse(a);
-  const cor = {LANCAR:'#2e7d32',MONITORAR:'#f9a825',IGNORAR:'#c62828',SEM_DADO:'#757575'}[cl];
-  const rot = {LANCAR:'Lançar',MONITORAR:'Monitorar',IGNORAR:'Ignorar',SEM_DADO:'Sem HIS compacto nas pesquisas'}[cl];
-  const faixa = (nome,h)=> (h && (h.uv>0 || h.ul>0 || h.es>0)) ? `<div>${nome}: <strong>${h.dc===1?'Lançar':h.dc===2?'Monitorar':'Ignorar'}</strong>${h.sc!=null?' · score '+h.sc:''} · ${fm(h.uv)} vendidas · ${fm(h.ul)} lançadas · estoque ${h.ms!=null?fx(h.ms,1)+' m':'—'} · ticket R$ ${fm(h.tk)}${h.ic?' · líder '+escapeHtmlHistorico(h.ic)+' ('+fm(h.ish)+'%)':''}</div>` : '';
-  return `<div style="margin-top:8px;padding:8px 10px;border:1px solid #e0e0e0;border-left:4px solid ${cor};border-radius:6px;font-size:11.5px;line-height:1.55;background:#fafafa">
-    <div style="font-weight:700;margin-bottom:3px">Estudo HIS compacto · ${escapeHtmlHistorico(a.n)} (${escapeHtmlHistorico(a.z)}) <span style="color:${cor}">${rot}</span>${a.s!=null?' · score '+a.s+'/100 · prioridade '+a.p+' de 3':''}</div>
-    ${cl==='SEM_DADO' ? '<div>Nenhum empreendimento HIS compacto (até 35 m²) foi pesquisado nesta área de ponderação.</div>' : `
-    ${a.mo?`<div><strong>Motivo:</strong> ${escapeHtmlHistorico(a.mo)}</div>`:''}
-    ${a.d===1&&a.st?`<div style="margin-top:2px"><strong>Estratégia:</strong> ${escapeHtmlHistorico(a.st)}</div>`:''}
-    ${a.gt?`<div style="margin-top:2px;color:#6d4c00"><strong>Gatilho para reavaliar:</strong> ${escapeHtmlHistorico(a.gt)}</div>`:''}
-    <div style="margin-top:3px">${faixa('HIS-1',a.h1)}${faixa('HIS-2',a.h2)}</div>
-    ${a.al!=null?`<div style="color:#555">Alvarás HIS 2023–24 ÷ vendas HIS compacto 12m: ${fx(a.al,2)}x</div>`:''}`}
-    ${linhaLote}
-    <div style="margin-top:3px;font-size:10px;color:#999">Estudo por área de ponderação (HIS-1 e HIS-2 até 35 m², 12 meses até set/26). O score ordena onde olhar primeiro; não promete venda — no backtest pesam mais a incorporadora e o tamanho do lançamento.</div>
-  </div>`;
+  const caixa = (cor, titulo, corpo) => `<div style="margin-top:8px;padding:8px 10px;border:1px solid #e0e0e0;border-left:4px solid ${cor};border-radius:6px;font-size:11.5px;line-height:1.55;background:#fafafa"><div style="font-weight:700;margin-bottom:3px">${titulo}</div>${corpo}${linhaLote}</div>`;
+  if (!ESTUDO_EST) return caixa('#757575', 'Estudo por estações', '<div>Pacote do estudo (estudo_estacoes.json) não foi carregado.</div>');
+  if (!r) return caixa('#757575', 'Estudo por estações · fora do raio das estações', '<div>O centro desta composição fica a mais de 700 m de qualquer estação existente ou prevista até 2029. O estudo não cobre o ponto (cerca de metade das vendas HIS-2 de 12 meses da base está fora do raio das estações em operação).</div>');
+  if (r.tipo === 'PROJ') {
+    const p = r.proj;
+    return caixa('#f9a825', `Estudo por estações · perto de estação projetada <span style="color:#b26a00">${esc(p.n)}</span> (${esc(p.l)})`,
+      `<div><strong>Previsão:</strong> ${esc(p.prev)} · a ${r.dist} m do centro da composição</div>
+       <div style="margin-top:2px">HIS-2 no raio de 700 m da futura estação: ${fm(p.np)} empreendimento(s) · ${fm(p.u)} un. lançadas · ${fm(p.ltm)} un. vendidas em 12 m${p.pm?' · R$ '+fm(p.pm)+'/m²':''}${p.br?' · '+p.br+' breve(s) lançamento(s)':''}</div>
+       <div style="margin-top:3px;font-size:10px;color:#999">Estação ainda não opera: o estudo traz só o contexto de mercado, sem classe A–D (o raio é cheio, não dividido com vizinhas).</div>`);
+  }
+  const a = r.est, cl = ESTUDO_CLASSES[a.c], cor = cl.cor;
+  const emp = (a.emp||[]).slice(0,6).map(e => `<div style="display:flex;justify-content:space-between;gap:6px;border-top:1px solid #eee;padding:2px 0"><span>${esc(e[0])} <span style="color:#888">· ${esc((e[1]||'').replace(/ (S\/A|LTDA\.?|SPE.*)$/i,''))}${e[3]?' · '+e[3]:''}</span></span><span style="white-space:nowrap;color:#555">${fm(e[4])} un · ${fm(e[7])} vend. 12 m${e[8]?' · R$ '+fm(e[8])+'/m²':''} · ${fm(e[9])} m</span></div>`).join('');
+  return caixa(cor, `Estudo por estações · ${esc(a.n)} (${esc(a.l)}) <span style="color:${a.c==='B'?'#26a0aa':cor}">${cl.rot}</span> · score ${fx(a.s,0)}/100 · #${a.rk} de ${ESTUDO_EST.estacoes.length}`,
+    `<div style="color:#555">Estação de referência a <strong>${fm(r.dist)} m</strong> do centro da composição (em linha reta; área exclusiva de 700 m).</div>
+     ${a.mo?`<div style="margin-top:2px"><strong>Motivo da classe:</strong> ${esc(a.mo)}</div>`:''}
+     <div style="margin-top:3px"><strong>Vendas 12 m:</strong> ${fm(a.ltm)} un. HIS-2 (R$ ${fx(a.v,1)} mi) · tendência ${a.tr!=null?(a.tr>0?'+':'')+Math.round(a.tr*100)+'%':'base pequena'}</div>
+     <div><strong>Estoque:</strong> ${fm(a.es)} un. (${fx(a.m,1)} meses) · <strong>VSO</strong> acumulado ${pc(a.vso)}, lançamentos ${pc(a.vl)}</div>
+     <div><strong>Preço:</strong> R$ ${fm(a.pm)}/m² · ticket médio R$ ${fm(a.tk)}</div>
+     <div><strong>Oferta:</strong> ${fm(a.u)} un. lançadas em ${a.np} empreend. (${a.inc||'—'} incorporadora(s)) · ${fm(a.rec)} un. nos últimos 24 m · ${a.br||0} breve(s) · pressão de oferta ${fx(a.pr,1)} anos de vendas</div>
+     <div><strong>Confiança da amostra:</strong> ${esc(a.cf||'—')}${a.sb>0?` · ${pc(a.sb)} do raio cheio foi para estações vizinhas`:''}${a.pop?` · população 700 m: ${fm(a.pop)}`:''}${a.dem!=null?` · ${fx(a.dem,1)} mil passageiros/dia`:''}</div>
+     ${a.al?`<div style="color:#8a5a00"><strong>Alertas:</strong> ${esc(a.al)}</div>`:''}
+     ${a.sn?`<div style="color:#8a5a00"><strong>${esc(a.sn)}</strong> (a classe muda com outros pesos do score)</div>`:''}
+     ${a.h1?`<div style="color:#777">HIS-1 (informativo, só em empreend. com HIS-2): ${fm(a.h1)} un. · ${fm(a.h1l)} vendidas em 12 m</div>`:''}
+     ${emp?`<details style="margin-top:4px"><summary style="cursor:pointer;color:#1565c0">Empreendimentos HIS-2 da estação (${Math.min(6,(a.emp||[]).length)} de maior venda)</summary><div style="font-size:10.5px;margin-top:3px">${emp}</div></details>`:''}
+     <div style="margin-top:3px;font-size:10px;color:#999">Estudo por estação (HIS-2, ticket R$ 276 mil–384 mil, raio exclusivo de 700 m, vendas líquidas de 12 meses até nov/26). Mede demanda; não mede preço/disponibilidade de terreno, zoneamento nem barreiras físicas.</div>`);
 }
 // ── Camadas de transporte (linhas só para visualização; o que pontua é a estação) ──
 let _transporteDesenhado = false;
@@ -8041,12 +8158,36 @@ function desenharTransporte(){
               : cl==='G' ? {radius:6,color:'#fff',weight:1.5,fillColor:'#f9a825',fillOpacity:1}
               : {radius:3.5,color:'#fff',weight:1,fillColor:'#9e9e9e',fillOpacity:.7};
     const m = L.circleMarker([la,lo], est);
-    m.bindTooltip(`<strong>${escapeHtmlHistorico(nome)}</strong> — ${modo==='metro'?'Metrô':'Trem'} ${escapeHtmlHistorico(linha)}<br>${ROT[cl]}<br><span style="color:#666">${escapeHtmlHistorico(pz)}</span>`, {sticky:true});
+    let estTxt = '';
+    if (ESTUDO_EST) { // classe do estudo da estação mais próxima (até 500 m) — nomes diferem entre as bases
+      let eb = null, db = 500;
+      ESTUDO_EST.estacoes.forEach(x => { const dd = _kmEntre(la, lo, x.la, x.lo)*1000; if (dd < db) { db = dd; eb = x; } });
+      if (eb) estTxt = `<br><span style="color:#00838f">Estudo: classe ${eb.c} · score ${Math.round(eb.s)} · ${Math.round(eb.ltm)} un. HIS-2 vendidas/12 m</span>`;
+    }
+    m.bindTooltip(`<strong>${escapeHtmlHistorico(nome)}</strong> — ${modo==='metro'?'Metrô':'Trem'} ${escapeHtmlHistorico(linha)}<br>${ROT[cl]}<br><span style="color:#666">${escapeHtmlHistorico(pz)}</span>${estTxt}`, {sticky:true});
     m.addTo(layers.estacoes);
   });
 }
-async function ligarCamadaTransporte(name){
+// Áreas exclusivas de 700 m do estudo (cor = classe). Painel próprio, abaixo do overlay padrão: não cobre composições.
+let _estudoEstDesenhado = false;
+function desenharEstudoEst(){
+  if (_estudoEstDesenhado || !ESTUDO_EST) return;
+  _estudoEstDesenhado = true;
+  if (!map.getPane('estudoPane')) { map.createPane('estudoPane'); map.getPane('estudoPane').style.zIndex = 380; map.getPane('estudoPane').style.pointerEvents = 'none'; }
+  const rend = L.canvas({pane:'estudoPane', padding:0.5});
+  ESTUDO_EST.estacoes.forEach(a => {
+    const cor = ESTUDO_CLASSES[a.c].cor;
+    L.polygon(a.g.map(p => [p[1], p[0]]), {pane:'estudoPane', renderer:rend, color:cor, weight:1.3, fillColor:cor, fillOpacity: a.c==='A'?0.30 : a.c==='B'?0.24 : 0.15, interactive:false}).addTo(layers.estudoEst);
+  });
+}
+async function ligarCamadaEstudoEst(){
   const ok = await carregarDadosMcmv();
+  if (!ok || !ESTUDO_EST) { mostrarToast('Não consegui carregar o estudo por estações (confira se pacotes_extra/estudo_estacoes.json foi publicado).'); const c = document.getElementById('ly-estudoEst'); if (c) c.checked = false; return; }
+  desenharEstudoEst();
+  if (document.getElementById('ly-estudoEst')?.checked) layers.estudoEst.addTo(map);
+}
+async function ligarCamadaTransporte(name){
+  const ok = await carregarDadosMcmv(false);
   if (!ok) { mostrarToast('Não consegui carregar estações e linhas. Tente de novo.'); return; }
   desenharTransporte();
   if (document.getElementById('ly-'+name)?.checked) layers[name].addTo(map);
@@ -8925,6 +9066,7 @@ function toggleLayer(name) {
     if(name==='areaEnvoltoria') loadAreaEnvoltoriaLayer();
     if(name==='bairroAmbiental') loadBairroAmbientalLayer();
     if(name==='estacoes' || name==='linhas') { ligarCamadaTransporte(name); return; }
+    if(name==='estudoEst') { ligarCamadaEstudoEst(); return; }
     if(layers[name]) layers[name].addTo(map);
   } else {
     if(layers[name]) map.removeLayer(layers[name]);
@@ -9629,10 +9771,11 @@ function htmlFichaCorp(q, st){
 
 async function setProfile(p) {
   if (p === 'compacto') {
-    mostrarToast('Carregando o estudo HIS compacto e as estações…');
+    mostrarToast('Carregando o estudo por estações…');
     const ok = await carregarDadosMcmv();
-    if (!ok) { mostrarToast('Não consegui carregar o estudo HIS compacto e as estações (confira se pacotes_extra/his_compacto.json foi publicado).'); return; }
-    desenharTransporte();
+    if (!ok) { mostrarToast('Não consegui carregar o estudo por estações (confira se pacotes_extra/estudo_estacoes.json foi publicado).'); return; }
+    desenharTransporte(); desenharEstudoEst();
+    const cee = document.getElementById('ly-estudoEst'); if (cee && !cee.checked) { cee.checked = true; layers.estudoEst.addTo(map); }
     const sel = document.getElementById('q-sort'); if (sel) sel.value = 'score';
     const ce = document.getElementById('ly-estacoes');
     if (ce && !ce.checked) { ce.checked = true; layers.estacoes.addTo(map); }
@@ -9650,7 +9793,7 @@ async function setProfile(p) {
     const sel = document.getElementById('q-sort'); if (sel) sel.value = 'score';
     try { map.setView([-23.5785, -46.6935], 15); } catch(e) {}
     // estações (metrô L4 / trem L9): ajudam a ler a distância; se o estudo HIS não carregar, a aba segue sem elas
-    if (!TRANSPORTE) { carregarDadosMcmv().then(ok => { if (ok && currentProfile==='corp') { desenharTransporte(); const ce = document.getElementById('ly-estacoes'); if (ce && !ce.checked) { ce.checked = true; layers.estacoes.addTo(map); } } }).catch(()=>{}); }
+    if (!TRANSPORTE) { carregarDadosMcmv(false).then(ok => { if (ok && currentProfile==='corp') { desenharTransporte(); const ce = document.getElementById('ly-estacoes'); if (ce && !ce.checked) { ce.checked = true; layers.estacoes.addTo(map); } } }).catch(()=>{}); }
     else { const ce = document.getElementById('ly-estacoes'); if (ce && !ce.checked) { ce.checked = true; layers.estacoes.addTo(map); } }
   }
   // Perfil econômico: baixa os distritos ANTES de recalcular filtros/scores — assim a tela de
@@ -10090,7 +10233,7 @@ function selectQuadra(qid, subId, manterView, bairroHint){
       <div class="dp-st">Composição do score — ${_stats.score} / 100</div>
       ${(()=>{
         const isCompacto = currentProfile==='compacto';
-        if (isCompacto && HIS_COMP && TRANSPORTE) return htmlScoreMcmv(qz, _stats) + htmlAlternativasCompacto(q, _stats);
+        if (isCompacto && ESTUDO_EST && TRANSPORTE) return htmlScoreMcmv(qz, _stats) + htmlAlternativasCompacto(q, _stats);
         const zSc=ZONA_SC[qz.zona]||0;
         const gruposParaNegociacao = _combo ? _combo.gruposLotes : [{qidBase: q.id.split('-')[0], lotes: _stats.lotes}];
         const infoNegociacao = contarNegociacao(gruposParaNegociacao);
@@ -11282,7 +11425,7 @@ iniciarAutenticacao();
       <div class="presp-field"><label>Setor.Quadra</label><input id="presp-quadra" readonly></div>
       <div class="presp-field"><label>Lotes</label><input id="presp-lotes" readonly></div>
     </div>
-    <div class="presp-field"><label>Endereço de referência (centro da composição)</label><input id="presp-endereco" readonly></div>
+    <div class="presp-field"><label>Endereço de referência (endereço oficial de um lote da composição)</label><input id="presp-endereco" readonly><div id="presp-endereco-fonte" style="font-size:10px;color:#777;margin-top:2px"></div></div>
     <div class="presp-row">
       <div class="presp-field">
         <label>Nome do corretor</label>
