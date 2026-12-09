@@ -7861,7 +7861,7 @@ function subPassaFiltrosMcmv(q, sub, geoJaTestado){
     if (qfilters.usoClasses && at0.uso && !qfilters.usoClasses.has(at0.uso)) return false;
     if (qfilters.frenteMin > 0 && at0.frente != null) {
       if (at0.frente < qfilters.frenteMin) return false;
-      if (sub.lotes.length > 1) { const at = atributosLotes(q, sub.lotes); if (at.frente != null && at.frente < qfilters.frenteMin) return false; }
+      { const at = atributosLotes(q, sub.lotes); if (at.frente != null && at.frente < qfilters.frenteMin) return false; }
     }
   }
   return true;
@@ -8046,7 +8046,7 @@ function _ctxQuadra(q){
     let r = adjCache[l]; if (r !== undefined) return r;
     const R = getRing(l); if (!R) return (adjCache[l] = null);
     let areaAss = 0; for (let i=0;i<R.length-1;i++) areaAss += R[i][0]*R[i+1][1]-R[i+1][0]*R[i][1];
-    const sinal = areaAss >= 0 ? 1 : -1, E = [], viz = new Set(); let best = 0, rumo = null;
+    const sinal = areaAss >= 0 ? 1 : -1, E = [], viz = new Set(), ruas = []; let best = 0, rumo = null;
     for (let i=0;i<R.length-1;i++) {
       const a = R[i], b = R[i+1], len = Math.sqrt((b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1]));
       if (len < 0.5) continue;
@@ -8066,9 +8066,13 @@ function _ctxQuadra(q){
       }
       E.push({len, viz: achou});
       if (achou) viz.add(achou);
+      else { const nx0 = sinal*(b[1]-a[1]), ny0 = -sinal*(b[0]-a[0]); ruas.push([(Math.atan2(ny0, nx0)*180/Math.PI + 360) % 360, len]); }
+      if (achou) {}
       else if (len > best) { best = len; const nx = sinal*(b[1]-a[1]), ny = -sinal*(b[0]-a[0]); rumo = (Math.atan2(ny, nx)*180/Math.PI + 360) % 360; }
     }
-    return (adjCache[l] = {E, rumo, viz});
+    let faceMax = 0;
+    ruas.forEach(([a0]) => { let t = 0; ruas.forEach(([a1, len]) => { let d = Math.abs(a0-a1)%360; if (d>180) d = 360-d; if (d < 30) t += len; }); if (t > faceMax) faceMax = t; });
+    return (adjCache[l] = {E, rumo, viz, faceMax});
   };
   c = {ring, bbox, adj}; _ctxQuadraCache.set(k, c); return c;
 }
@@ -8131,7 +8135,12 @@ function atributosLotes(q, lotes, aprox){
     if (!a) { semCad++; return; }
     const tt = a[9];
     if (tt===1 || tt===6) { esquina = true; esquinaLotes.push(l); }
-    if (a[6] > 0 && tt!==3 && tt!==4 && tt!==5) { frente += a[6]; temFrente = true; lotesFrente.push([l, a[6]]); } // fundos / interno / encravado não dão frente
+    if (a[6] > 0 && tt!==3 && tt!==4 && tt!==5) {
+      let t6 = a[6];
+      // Testada do cadastro (IPTU) costuma somar todas as frentes do lote; limita à maior face de rua medida na geometria.
+      if (!aprox) { try { const ad = _ctxQuadra(q).adj(l); if (ad && ad.faceMax > 0 && t6 > ad.faceMax + 1) t6 = ad.faceMax; } catch(e) {} }
+      frente += t6; temFrente = true; lotesFrente.push([l, t6]);
+    } // fundos / interno / encravado não dão frente
     const uso = a[7];
     if (uso===9 || !(a[0] > 0)) nVago++;
     else if (USOS_IPTU_RESIDENCIAL.has(uso)) nRes++;
