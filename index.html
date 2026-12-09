@@ -605,7 +605,15 @@ body.modo-captura .map-wrap{flex:1;min-height:100vh}
           <span>até</span>
           <input type="number" id="qf-camax-max" placeholder="Máx" step="0.1" inputmode="decimal" oninput="atualizarFiltroNumerico()">
         </div>
-        <div style="font-size:9.5px;color:#aaa;margin:-2px 0 6px;line-height:1.4">Zona com CA máx. 1 não tem potencial de incorporação. Áreas em Operação Urbana contam como 4,0 (regra própria, não segue o zoneamento).</div>
+        <div style="font-size:9.5px;color:#aaa;margin:-2px 0 6px;line-height:1.4">Zona com CA máx. 1 não tem potencial de incorporação. Áreas em Operação Urbana contam como 4,0 (regra própria, não segue o zoneamento). No PIU Arco Jurubatuba valem o CA e o gabarito do Quadro 2 da lei.</div>
+        <div class="fl">Gabarito (limite de altura)</div>
+        <select id="qf-gabarito" onchange="atualizarFiltroNumerico()" style="width:100%;font-size:12px;padding:5px 6px;border:1px solid #ddd;border-radius:6px;margin-bottom:3px">
+          <option value="sem" selected>Só sem restrição de gabarito</option>
+          <option value="ate48">Sem restrição ou gabarito ≥ 48 m</option>
+          <option value="todos">Todos (inclui 28 m)</option>
+          <option value="com">Só com restrição de gabarito</option>
+        </select>
+        <div style="font-size:9.5px;color:#aaa;margin:0 0 6px;line-height:1.4">Hoje só o PIU Arco Jurubatuba traz gabarito (T2 e Q2: 48 m; Q3: 28 m). No resto da cidade a base ainda não tem gabarito por zona, e esses lotes contam como sem restrição.</div>
         <div id="bloco-mcmv-filtros" style="display:none;border:1px solid #c8e6c9;background:#f4faf4;border-radius:6px;padding:6px 8px;margin:6px 0">
           <div class="fl" style="margin-top:0;color:#1b5e20">Econômico · MCMV</div>
           <div class="fl">Estudo por estação (raio de 700 m) – classe</div>
@@ -700,6 +708,11 @@ body.modo-captura .map-wrap{flex:1;min-height:100vh}
           <button class="tag" onclick="setQFilter('zona','ZEIS-3',this)">ZEIS-3</button>
           <button class="tag" onclick="setQFilter('zona','ZEIS-4',this)">ZEIS-4</button>
           <button class="tag" onclick="setQFilter('zona','ZEIS-5',this)">ZEIS-5</button>
+          <button class="tag" onclick="setQFilter('zona','PIU-T1',this)">PIU T1</button>
+          <button class="tag" onclick="setQFilter('zona','PIU-T2',this)">PIU T2</button>
+          <button class="tag" onclick="setQFilter('zona','PIU-Q1',this)">PIU Q1</button>
+          <button class="tag" onclick="setQFilter('zona','PIU-Q2',this)">PIU Q2</button>
+          <button class="tag" onclick="setQFilter('zona','PIU-Q3',this)">PIU Q3</button>
           <button class="tag" onclick="setQFilter('zona','ZDE-1',this)">ZDE-1</button>
           <button class="tag" onclick="setQFilter('zona','ZDE-2',this)">ZDE-2</button>
           <button class="tag" onclick="setQFilter('zona','ZPI-1',this)">ZPI-1</button>
@@ -836,6 +849,7 @@ body.modo-captura .map-wrap{flex:1;min-height:100vh}
       <div class="layer-ctrl-title">Camadas<span class="layer-ctrl-close" onclick="toggleLayerCtrlMobile(false)">✕</span></div>
       <div class="layer-row"><input type="checkbox" id="ly-quadras" onchange="toggleLayer('quadras')"><div class="layer-swatch" style="background:rgba(46,125,50,.2);border:2px solid #689f38"></div><label for="ly-quadras">Composição de quadras</label></div>
       <div class="layer-row"><input type="checkbox" id="ly-zona" onchange="toggleLayer('zona')"><div class="layer-swatch" style="background:rgba(66,165,245,.25);border:1.5px solid #1565c0"></div><label for="ly-zona">Zoneamento <span class="loading-badge" id="zona-loading" style="display:none">⏳</span></label></div>
+      <div class="layer-row"><input type="checkbox" id="ly-piu" onchange="toggleLayer('piu')"><div class="layer-swatch" style="background:rgba(233,30,99,.35);border:1.5px solid #ad1457"></div><label for="ly-piu">PIU Arco Jurubatuba (T1·T2 rosa, Q1–Q3 azul, verde = área verde)</label></div>
       <div class="layer-row"><input type="checkbox" id="ly-ou" onchange="toggleLayer('ou')"><div class="layer-swatch" style="background:rgba(245,127,23,.2);border:1.5px solid #e65100"></div><label for="ly-ou">Operações urbanas</label></div>
       <div class="layer-row"><input type="checkbox" id="ly-geoimovel" onchange="toggleLayer('geoimovel')"><div class="layer-swatch" style="background:#8e24aa;border-radius:50%;width:10px;height:10px"></div><label for="ly-geoimovel">Empreendimentos (GeoImóvel)</label></div>
       <div class="layer-row"><input type="checkbox" id="ly-itbiPontos" onchange="toggleLayer('itbiPontos')"><div class="layer-swatch" style="background:#f59e0b;border:1px solid #b45309;border-radius:50%;width:10px;height:10px"></div><label for="ly-itbiPontos">Transações de ITBI (a partir de 01/01/2021)</label></div>
@@ -1148,6 +1162,9 @@ const CA_ZONA={"ZEU":4.0,"ZEUa":2.0,"ZEUP":2.0,"ZEUPa":1.0,"ZEM":2.0,"ZEMa":2.0,
 const EFICIENCIA=1.00; // varanda não computável (5% terreno) aproxima área vendável ao potencial construtivo total
 
 const COTA_ZONAS=new Set(["ZEU", "ZEUa", "ZEUb", "ZEUP", "ZEM", "ZEMa", "ZEMP", "ZC", "ZC-ZEIS"]);
+// PIU Arco Jurubatuba (Lei 17.965/2023, mapas e quadros da Lei 18.178/2024): dentro das áreas T1/T2/Q1/Q2/Q3 o zoneamento (LPUOS)
+// não vale; cada lote recebe a pseudo-zona "PIU-T1" etc. (ver aplicarPiuAoPacote). CA máx do Quadro 2; sem cota de solidariedade.
+Object.assign(CA_ZONA, {'PIU-T1':4.0,'PIU-T2':4.0,'PIU-Q1':2.5,'PIU-Q2':2.0,'PIU-Q3':2.0});
 const COTA_FATOR=1.20; // +20% cota de solidariedade (art. 112 LPUOS)
 
 // Operação urbana: simplificação combinada com o Matheus.
@@ -2776,7 +2793,137 @@ function unificarQuadrasDuplicadas(){
   return unificadas;
 }
 
+// ══════════════════════════════════════════════════════════════════════
+// PIU ARCO JURUBATUBA (Lei 17.965/2023, mapas e quadros da Lei 18.178/2024)
+// Pacote pacotes_extra/piu_jurubatuba.json (gerado por gerar_piu_jurubatuba.py a partir do shapefile do GeoSampa):
+// polígonos por lote com a área do PIU (T1, T2, Q1, Q2, Q3), perímetro que segue a LPUOS (L) e áreas verdes (V).
+// Tratado como uma operação urbana: dentro de T/Q o zoneamento é ignorado e o lote ganha a pseudo-zona "PIU-T1" etc.,
+// com o CA máx e o gabarito do Quadro 2. O casamento é pelo ponto central de cada lote.
+// ══════════════════════════════════════════════════════════════════════
+let PIU = null, _piuPromessa = null, _piuPolis = [], _piuGrade = new Map();
+const PIU_LOTE = {};            // SSS.QQQ.LLLL -> {c:'T1', s:'Interlagos', o:'zona original'}
+const PIU_VERDE = new Set(), PIU_LPUOS = new Set();   // lotes em área verde / que seguem a LPUOS dentro do perímetro
+const PIU_BBOX = [-46.7503, -23.7104, -46.6779, -23.6187];
+const PIU_CORES = {T1:'#ad1457', T2:'#e91e63', Q1:'#1565c0', Q2:'#42a5f5', Q3:'#90caf9', L:'#9e9e9e', V:'#43a047'};
+function carregarPiu(){
+  if (_piuPromessa) return _piuPromessa;
+  _piuPromessa = fetchComCache('pacotes_extra/piu_jurubatuba.json', 60000, 4000).then(d => {
+    if (!d || !d.p) return null;
+    PIU = d;
+    d.p.forEach((e, idx) => {
+      const f = e[2], ring = [];
+      let x = f[0], y = f[1]; ring.push(x/1e5, y/1e5);
+      for (let i = 2; i < f.length; i += 2) { x += f[i]; y += f[i+1]; ring.push(x/1e5, y/1e5); }
+      let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+      for (let i = 0; i < ring.length; i += 2) { if (ring[i]<x0) x0=ring[i]; if (ring[i]>x1) x1=ring[i]; if (ring[i+1]<y0) y0=ring[i+1]; if (ring[i+1]>y1) y1=ring[i+1]; }
+      const poli = {c:e[0], s:d.setores[e[1]], ring, bb:[x0,y0,x1,y1]};
+      const k = _piuPolis.push(poli) - 1;
+      for (let gx = Math.floor(x0/0.002); gx <= Math.floor(x1/0.002); gx++) for (let gy = Math.floor(y0/0.002); gy <= Math.floor(y1/0.002); gy++) {
+        const kk = gx+','+gy; let a = _piuGrade.get(kk); if (!a) _piuGrade.set(kk, a = []); a.push(k);
+      }
+    });
+    return PIU;
+  }).catch(() => null);
+  return _piuPromessa;
+}
+function _piuPontoNoPoli(x, y, ring){
+  let dentro = false;
+  for (let i = 0, j = ring.length-2; i < ring.length; j = i, i += 2) {
+    const xi=ring[i], yi=ring[i+1], xj=ring[j], yj=ring[j+1];
+    if (((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) dentro = !dentro;
+  }
+  return dentro;
+}
+function piuDoPonto(lon, lat){
+  const cand = _piuGrade.get(Math.floor(lon/0.002)+','+Math.floor(lat/0.002));
+  if (!cand) return null;
+  for (const k of cand) { const p = _piuPolis[k]; if (lon>=p.bb[0] && lon<=p.bb[2] && lat>=p.bb[1] && lat<=p.bb[3] && _piuPontoNoPoli(lon, lat, p.ring)) return p; }
+  return null;
+}
+// Chamado no começo da mescla de cada pacote de distrito: troca a zona dos lotes dentro de T/Q do PIU.
+function aplicarPiuAoPacote(pacote){
+  if (!PIU || pacote._piuAplicado) return;
+  pacote._piuAplicado = true;
+  const lg = pacote.lotesGeom || {};
+  const achados = {};   // sql -> polígono do PIU
+  for (const sql in lg) {
+    const pts = lg[sql]; if (!pts || !pts.length) continue;
+    let sx = 0, sy = 0; for (let i = 0; i < pts.length; i++) { sx += pts[i][0]; sy += pts[i][1]; }
+    const lon = sx/pts.length, lat = sy/pts.length;
+    if (lon < PIU_BBOX[0] || lon > PIU_BBOX[2] || lat < PIU_BBOX[1] || lat > PIU_BBOX[3]) continue;
+    const poli = piuDoPonto(lon, lat);
+    if (poli) achados[sql] = poli;
+  }
+  if (!Object.keys(achados).length) return;
+  const zl = pacote.zonaLote || (pacote.zonaLote = {});
+  (pacote.grupos || []).forEach(r => {
+    const qb = String(r[0]).split('-')[0], lotes = r[10] || [];
+    let tem = false;
+    lotes.forEach(l => { const a = achados[qb+'.'+l]; if (a && a.c !== 'V' && a.c !== 'L') tem = true; if (a && a.c === 'V') PIU_VERDE.add(qb+'.'+l); if (a && a.c === 'L') PIU_LPUOS.add(qb+'.'+l); });
+    if (!tem) return;
+    const orig = r[2], areaPorZona = {};
+    lotes.forEach(l => {
+      const k = qb+'.'+l, a = achados[k], zOrig = zl[k] || orig;
+      let z = zOrig;
+      if (a && a.c !== 'V' && a.c !== 'L') { z = 'PIU-'+a.c; PIU_LOTE[k] = {c:a.c, s:a.s, o:zOrig}; }
+      zl[k] = z;   // grava para TODOS os lotes do grupo: os que ficam fora do PIU mantêm a zona original
+      areaPorZona[z] = (areaPorZona[z] || 0) + ((pacote.lotesArea && pacote.lotesArea[k]) || 1);
+    });
+    r[2] = Object.keys(areaPorZona).sort((a, b) => areaPorZona[b] - areaPorZona[a])[0];   // zona predominante da quadra
+  });
+}
+// Gabarito (m): Infinity = sem limite; null = sem dado (zoneamento comum: a base ainda não tem gabarito por zona)
+function gabaritoDaZona(z){
+  if (!z || z.slice(0, 4) !== 'PIU-') return null;
+  const t = PIU && PIU.tipos[z.slice(4)];
+  return t ? (t.gab == null ? Infinity : t.gab) : null;
+}
+function textoGabarito(g){ return g === null ? 'sem dado (zoneamento comum)' : g === Infinity ? 'sem limite' : g + ' m'; }
+function htmlPiuFicha(q, stats, zona){
+  if (!PIU) return '';
+  const qb = String(q.id).split('-')[0], lotes = (stats && stats.lotes) || [];
+  const info = lotes.map(l => PIU_LOTE[qb+'.'+l]).filter(Boolean);
+  const verdes = lotes.filter(l => PIU_VERDE.has(qb+'.'+l)), lp = lotes.filter(l => PIU_LPUOS.has(qb+'.'+l));
+  const publicos = lotes.map(l => PIU.publicos && PIU.publicos[qb+'.'+l]).filter(Boolean);
+  const esc = escapeHtmlHistorico;
+  let h = '';
+  if (zona && zona.slice(0, 4) === 'PIU-' && info.length) {
+    const c = zona.slice(4), t = PIU.tipos[c];
+    const setores = [...new Set(info.map(i => i.s))].join(' / ');
+    const origs = [...new Set(info.map(i => i.o))].join(', ');
+    h += `<div style="margin-top:8px;padding:8px 10px;border:1px solid #e0e0e0;border-left:4px solid ${PIU_CORES[c]};border-radius:6px;font-size:11.5px;line-height:1.55;background:#fafafa">
+      <div style="font-weight:700;margin-bottom:3px">PIU Arco Jurubatuba · ${esc(t.nome)} (${c}) <span style="font-weight:400;color:#777">· ${esc(setores)}</span></div>
+      <div>CA máx <strong>${String(t.ca).replace('.', ',')}</strong> · Gabarito <strong>${t.gab ? t.gab + ' m' : 'sem limite'}</strong>${t.cota ? ` · Cota-parte <strong>${t.cota} m²/un</strong>` : ''}</div>
+      <div style="color:#555">Operação urbana: o zoneamento (${esc(origs)}) <strong>não se aplica</strong>; valem os parâmetros do Quadro 2 da Lei 17.965/2023 (mapas e quadros da Lei 18.178/2024).</div>
+      <div style="font-size:10px;color:#999;margin-top:3px">CA efetivo = CA máx (sem cota de solidariedade). Fp, outorga, taxa de ocupação, recuos, fruição e fachada ativa não estão no sistema (conferir na lei). Parâmetros do HIS/HMP (Decreto 64.472/2025) não considerados. Triagem preliminar: não substitui certidão de uso do solo.</div>
+    </div>`;
+  }
+  const av = [];
+  if (verdes.length) av.push(`<strong>${verdes.length} lote(s) em Área Verde do PIU</strong> (parque/praça/área verde): confirmar a destinação antes de avançar`);
+  if (publicos.length) av.push(`lote com destinação pública no Quadro 1C do PL de 2023 (${esc([...new Set(publicos)].join(', '))}): conferir se mudou na lei vigente`);
+  if (lp.length) av.push(`${lp.length} lote(s) no perímetro do PIU que <strong>seguem a LPUOS</strong> (sem parâmetros do PIU)`);
+  if (av.length) h += `<div style="margin-top:6px;padding:6px 9px;background:#fff8e1;border:1px solid #ffe082;border-radius:6px;font-size:11px;line-height:1.5;color:#7a5c00">⚠️ ${av.join('<br>⚠️ ')}</div>`;
+  return h;
+}
+let _piuCamadaDesenhada = false;
+async function ligarCamadaPiu(){
+  await carregarPiu();
+  if (!PIU) { mostrarToast('Não consegui carregar o PIU Jurubatuba (confira se pacotes_extra/piu_jurubatuba.json foi publicado).'); const c = document.getElementById('ly-piu'); if (c) c.checked = false; return; }
+  if (!_piuCamadaDesenhada) {
+    _piuCamadaDesenhada = true;
+    if (!map.getPane('piuPane')) { map.createPane('piuPane'); map.getPane('piuPane').style.zIndex = 378; map.getPane('piuPane').style.pointerEvents = 'none'; }
+    const rend = L.canvas({pane:'piuPane', padding:0.3});
+    _piuPolis.forEach(p => {
+      const lat = [], cor = PIU_CORES[p.c];
+      for (let i = 0; i < p.ring.length; i += 2) lat.push([p.ring[i+1], p.ring[i]]);
+      L.polygon(lat, {pane:'piuPane', renderer:rend, color:cor, weight:0.6, fillColor:cor, fillOpacity: p.c==='L'||p.c==='V' ? 0.18 : 0.38, interactive:false}).addTo(layers.piu);
+    });
+  }
+  if (document.getElementById('ly-piu')?.checked) layers.piu.addTo(map);
+}
+
 function mesclarPacoteDistrito(pacote){
+  aplicarPiuAoPacote(pacote);
   pushSeguro(GRUPOS_RAW, pacote.grupos);
   Object.assign(LOTES_GEOM, pacote.lotesGeom);
   Object.assign(LOTES_AREA, pacote.lotesArea);
@@ -2952,6 +3099,7 @@ async function carregarDistritosIniciais(callbackFracao, nomes){
     try {
       const tEsp = performance.now();
       const pacote = await fetchComCache(info.arquivo);
+      await carregarPiu();
       const espera = performance.now() - tEsp;
       if (espera > maiorEspera.ms) maiorEspera = {ms: espera, nome: info.bairro};
       const tMerge = performance.now();
@@ -2991,6 +3139,7 @@ async function carregarDistrito(nomeDistrito, opcoes={}){
 
   try {
     const pacote = await fetchComCache(info.arquivo);
+    await carregarPiu();
     const nQuadras = mesclarPacoteDistrito(pacote);
     if (!opcoes.pularUnificacao) {
       // O distrito recém-chegado pode conter a outra metade de uma quadra de
@@ -3203,15 +3352,16 @@ function getScoreGrupo(q) {
 }
 
 const COLOR={A:'#2e7d32',B:'#f9a825',C:'#c62828'};
-const ZONA_CLASS={ZEU:'zeu-p',ZEUa:'zeu-p',ZEUb:'zeu-p',ZEUP:'zeu-p',ZEUPa:'zeu-p',
+const ZONA_CLASS={'PIU-T1':'zeu-p','PIU-T2':'zeu-p','PIU-Q1':'zem-p','PIU-Q2':'zem-p','PIU-Q3':'zem-p',ZEU:'zeu-p',ZEUa:'zeu-p',ZEUb:'zeu-p',ZEUP:'zeu-p',ZEUPa:'zeu-p',
   ZEM:'zem-p',ZEMa:'zem-p',ZC:'zc-p',ZCa:'zc-p','ZC-ZEIS':'zc-p'};
 const ZONA_COLORS={
+  'PIU-T1':'#ad1457','PIU-T2':'#d81b60','PIU-Q1':'#1565c0','PIU-Q2':'#1e88e5','PIU-Q3':'#64b5f6',
   ZEU:'#1b5e20',ZEUa:'#2e7d32',ZEUP:'#388e3c',ZEUPa:'#43a047',
   ZEM:'#0277bd',ZEMa:'#0288d1',
   ZC:'#6a1b9a',ZCa:'#7b1fa2','ZCOR-1':'#8e24aa','ZCOR-2':'#9c27b0',
   ZM:'#e65100',ZMa:'#ef6c00',
 };
-const ZONA_LABEL={ZEU:'ZEU — Zona Eixo Urbano',ZEUa:'ZEUa',ZEUP:'ZEUP — Eixo de Prov.',
+const ZONA_LABEL={'PIU-T1':'PIU Jurubatuba T1 — Transformação (sem gabarito)','PIU-T2':'PIU Jurubatuba T2 — Transformação (48 m)','PIU-Q1':'PIU Jurubatuba Q1 — Qualificação (sem gabarito)','PIU-Q2':'PIU Jurubatuba Q2 — Qualificação (48 m)','PIU-Q3':'PIU Jurubatuba Q3 — Qualificação (28 m)',ZEU:'ZEU — Zona Eixo Urbano',ZEUa:'ZEUa',ZEUP:'ZEUP — Eixo de Prov.',
   ZEM:'ZEM — Zona Eixo de Metrô',ZC:'ZC — Zona Central',
   'ZCOR-1':'ZCOR-1 — Corredores',ZM:'ZM — Zona Mista',ZMa:'ZMa',};
 
@@ -3413,6 +3563,7 @@ const layers = {
   geoimovel: L.layerGroup(),
   estacoes: L.layerGroup(),
   estudoEst: L.layerGroup(),
+  piu: L.layerGroup(),
   linhas: L.layerGroup(),
   // Lotes oficiais do cadastro fiscal da Prefeitura (GeoSampa, WMS) — pra
   // comparar visualmente com os nossos próprios contornos de lote (às
@@ -3449,6 +3600,7 @@ let qfilters={
   frenteMin:0, regMin:0, soEsquina:false, usoClasses:null, estudoClasses:null, // idem (estudo por estações, dez/2026: A, B, C, D, PROJ, SEM)
   corp:null,                       // filtros do perfil Corporativo Faria Lima (ver _lerFiltrosCorp)
   caMaxZonaMin:2, caMaxZonaMax:Infinity,  // CA máx do zoneamento: padrão 2 (abaixo disso não há potencial de incorporação)
+  gabarito:'sem',                  // 'sem' (só sem restrição de gabarito, padrão) | 'ate48' (sem restrição ou ≥ 48 m) | 'todos' | 'com'
 };
 // Lê os 10 campos de min/máx de uma vez e reaplica os filtros — com um
 // pequeno atraso pra não redesenhar o mapa a cada tecla digitada
@@ -3470,6 +3622,7 @@ function _lerFiltrosNumericosAgora(semCarga){
     qfilters.caMax    = num('qf-ca-max', Infinity);
     qfilters.caMaxZonaMin = num('qf-camax-min', 0);
     qfilters.caMaxZonaMax = num('qf-camax-max', Infinity);
+    qfilters.gabarito = document.getElementById('qf-gabarito')?.value || 'sem';
     _lerFiltrosMcmv(semCarga);
     _lerFiltrosCorp();
     if (currentProfile === 'compacto') _subExpCache.clear(); // as composições possíveis dependem dos filtros
@@ -7519,6 +7672,12 @@ function subPassaFiltrosNumericos(q, sub) {
   // Urbana não segue o zoneamento e entra como 4,0 (ver caMaximoAplicavel).
   const caMaxZona = caMaximoAplicavel(zonaSub, q.ou);
   if (caMaxZona < qfilters.caMaxZonaMin || caMaxZona > qfilters.caMaxZonaMax) return false;
+  if (qfilters.gabarito !== 'todos') {   // gabarito: só o PIU tem dado; sem dado = sem restrição
+    const gab = gabaritoDaZona(zonaSub), restrito = gab !== null && gab !== Infinity;
+    if (qfilters.gabarito === 'sem' && restrito) return false;
+    if (qfilters.gabarito === 'ate48' && restrito && gab < 48) return false;
+    if (qfilters.gabarito === 'com' && !restrito) return false;
+  }
   if (currentProfile === 'compacto' && TRANSPORTE && !subPassaFiltrosMcmv(q, sub)) return false;
   if (currentProfile === 'corp' && !subPassaFiltrosCorp(sub)) return false;
   // CA utilizado: só calcula se algum limite foi de fato preenchido,
@@ -7612,7 +7771,7 @@ function estacaoAtrativa(lat, lon){
   }
   return best || {pts:0};
 }
-const ZONA_MCMV = {ZEU:10,ZEUa:9,ZEUb:9,ZEUP:8,ZEM:8,ZEMa:7,ZEMP:6,ZC:7,'ZC-ZEIS':7,ZM:4,ZMIS:4,ZMISa:3,'ZEIS-1':5,'ZEIS-2':5,'ZEIS-3':5,'ZEIS-4':5,'ZEIS-5':5,'ZCOR-1':4,'ZCOR-2':4,'ZCOR-3':4};
+const ZONA_MCMV = {'PIU-T1':10,'PIU-T2':9,'PIU-Q1':6,'PIU-Q2':5,'PIU-Q3':5,ZEU:10,ZEUa:9,ZEUb:9,ZEUP:8,ZEM:8,ZEMa:7,ZEMP:6,ZC:7,'ZC-ZEIS':7,ZM:4,ZMIS:4,ZMISa:3,'ZEIS-1':5,'ZEIS-2':5,'ZEIS-3':5,'ZEIS-4':5,'ZEIS-5':5,'ZCOR-1':4,'ZCOR-2':4,'ZCOR-3':4};
 function negMcmv(n){ return n<=1?20 : n===2?19 : n===3?16 : n===4?13 : n===5?10 : n<=8?6 : 2; }
 // Terreno × VGV: R$/m² de terreno (avaliação por ITBI) ÷ (CA × 0,8 × preço da unidade/m² limitado ao teto)
 function incidenciaTerrenoMcmv(q, area, lotes, estudo){
@@ -9075,6 +9234,7 @@ function toggleLayer(name) {
     if(name==='bairroAmbiental') loadBairroAmbientalLayer();
     if(name==='estacoes' || name==='linhas') { ligarCamadaTransporte(name); return; }
     if(name==='estudoEst') { ligarCamadaEstudoEst(); return; }
+    if(name==='piu') { ligarCamadaPiu(); return; }
     if(layers[name]) layers[name].addTo(map);
   } else {
     if(layers[name]) map.removeLayer(layers[name]);
@@ -9907,7 +10067,7 @@ const VGV_PRECO_COMPACTO = {}; // placeholder — usa VGV_PRECO como fallback
 
 
 
-const ZONA_SC={ZEU:20,ZEUa:18,ZEUb:16,ZEUP:14,ZEUPa:0,ZEM:11,ZEMa:10,ZEMP:8,ZC:8,ZCa:0,'ZCOR-1':0,'ZCOR-2':0,'ZCOR-3':0,ZCORa:0,ZM:5,ZMa:0,ZMIS:6,ZMISa:5,'ZEIS-3':5}; // conforme Quadro 3 LPUOS · CA máx=1 zerado (inviável p/ incorporação) · máx 20pts
+const ZONA_SC={'PIU-T1':20,'PIU-T2':18,'PIU-Q1':11,'PIU-Q2':10,'PIU-Q3':8,ZEU:20,ZEUa:18,ZEUb:16,ZEUP:14,ZEUPa:0,ZEM:11,ZEMa:10,ZEMP:8,ZC:8,ZCa:0,'ZCOR-1':0,'ZCOR-2':0,'ZCOR-3':0,ZCORa:0,ZM:5,ZMa:0,ZMIS:6,ZMISa:5,'ZEIS-3':5}; // conforme Quadro 3 LPUOS · CA máx=1 zerado (inviável p/ incorporação) · máx 20pts
 const LIQUIDEZ_SC={"Itaim Bibi": 10, "Jardim Paulista": 10, "Vila Nova Conceição": 9, "Jardins": 9, "Jardim Europa": 9, "Pinheiros": 8, "Moema": 8, "Jardim América": 7, "Cerqueira César": 7, "Alto de Pinheiros": 6, "Higienópolis": 6, "Pacaembú": 5, "Brooklin": 5, "Real Parque": 5, "Vila Mariana": 5, "Perdizes": 5, "Bela Vista": 4, "Consolação": 4, "Paraíso": 3, "Morumbi": 3, "Indianópolis": 3, "Vila Madalena": 3, "Pompeia": 3, "Saúde": 3, "Mirandópolis": 3, "Boaçava": 3, "Chácara Santo Antônio": 2, "Campo Belo": 2, "Santo Amaro": 1, "Santa Cecília": 2, "Butantã": 1, "Iguatemi": 1, "Jardim Paulistano": 9}; // liquidez de mercado por bairro (15pts) · fontes: Imobi Report, Brain, Pilar/Sienge, Secovi-SP 2025
 const PRECO_SC={"Vila Nova Conceição": 21, "Itaim Bibi": 20, "Jardim Paulista": 18, "Jardins": 17, "Jardim Europa": 17, "Cerqueira César": 14, "Jardim América": 15, "Pinheiros": 10, "Alto de Pinheiros": 11, "Vila Madalena": 9, "Moema": 12, "Consolação": 8, "Brooklin": 7, "Real Parque": 11, "Morumbi": 7, "Vila Mariana": 7, "Pacaembú": 9, "Higienópolis": 9, "Boaçava": 7, "Bela Vista": 7, "Paraíso": 7, "Indianópolis": 8, "Perdizes": 7, "Pompeia": 5, "Campo Belo": 6, "Mirandópolis": 5, "Saúde": 5, "Chácara Santo Antônio": 5, "Santa Cecília": 5, "Santo Amaro": 4, "Butantã": 3, "Iguatemi": 3, "Jardim Paulistano": 18}; // valor de mercado (25pts, linear R$8k–R$45k, cobre MCMV a alto padrão)
 
@@ -10381,6 +10541,7 @@ function selectQuadra(qid, subId, manterView, bairroHint){
         🔗 <strong>Combinado com composição vinculada.</strong> Área e lotes somados; score e preço de mercado usam o
         menor valor entre as composições vinculadas, por conservadorismo.
       </div>`:''}
+      ${htmlPiuFicha(q, _stats, qz.zona)}
       ${q.ou ? `<div style="font-size:10.5px;color:#8a6d1a;background:#fff8e1;border:1px solid #ffe082;border-radius:5px;padding:6px 8px;margin-bottom:7px;line-height:1.45">
         ⚠️ <strong>Conta simplificada — área em Operação Urbana.</strong>
         Dentro do perímetro o zoneamento comum não se aplica, e cada OU tem setores
@@ -10390,10 +10551,11 @@ function selectQuadra(qid, subId, manterView, bairroHint){
       </div>` : ''}
       <div class="dp-r"><span class="dp-rl">CA efetivo ${q.ou?'<span style="font-size:9px;color:#8a6d1a;font-weight:600">(OU — simplificado)</span>':'(c/ cota solidar.)'}</span><span class="dp-rv">${caEfetivo(qz.zona, q.ou).toFixed(2)}x</span></div>
       <div class="dp-r"><span class="dp-rl">Área construível est.</span><span class="dp-rv">${Math.round((_combo?_combo.area:_stats.area)*caEfetivo(qz.zona, q.ou)).toLocaleString('pt-BR')} m²</span></div>
+      <div class="dp-r"><span class="dp-rl">Gabarito</span><span class="dp-rv">${textoGabarito(gabaritoDaZona(qz.zona))}</span></div>
       <div class="dp-r"><span class="dp-rl">Preço médio m² ${_combo?'<span style="font-size:9px;color:#6d4c00;font-weight:600">(menor entre vinculadas)</span>':(dispFonteQ==='hiperlocal'?'<span style="font-size:9px;color:#2e7d32;font-weight:600">(hiperlocal)</span>':'<span style="font-size:9px;color:#aaa">(méd. bairro)</span>')}</span><span class="dp-rv">R$ ${(_combo?_combo.preco:dispPrecoQ).toLocaleString('pt-BR')}/m²</span></div>
       <div class="dp-r"><span class="dp-rl">% vendido (5 lanç. próximos)</span><span class="dp-rv">${(dispPctQ||0).toFixed(0)}%</span></div>
       <button class="dash-row-btn" style="width:100%;margin-top:7px" onclick="abrirBenchmarkLancamentos('${q.id}')">Ver benchmark →</button>
-      <div style="font-size:10px;color:#aaa;margin-top:4px">* ${q.ou?'CA 4,8 simplificado (OU)':'CA LPUOS + 20% cota solidariedade (art. 112)'} + varanda não computável · Preços de lançamentos: FipeZap abr/2025, apto.vc, Brain Intelligence · Não substitui estudo de viabilidade.</div>
+      <div style="font-size:10px;color:#aaa;margin-top:4px">* ${q.ou?'CA 4,8 simplificado (OU)':((qz.zona||'').slice(0,4)==='PIU-'?'CA do PIU Jurubatuba (Quadro 2), sem cota de solidariedade':'CA LPUOS + 20% cota solidariedade (art. 112)')} + varanda não computável · Preços de lançamentos: FipeZap abr/2025, apto.vc, Brain Intelligence · Não substitui estudo de viabilidade.</div>
     </div>`;
   renderQuadraList();
 }
